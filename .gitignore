@@ -1,0 +1,20 @@
+# File originali del gioco
+/original/
+*.exe
+*.dll
+*.swf
+
+# Build
+/build/
+*.o
+*.obj
+*.pdb
+
+# Database di Ghidra e IDA
+*.gpr
+*.rep/
+*.i64
+*.idb
+
+.DS_Store
+Thumbs.db
