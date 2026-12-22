@@ -1,0 +1,34 @@
+html, body { height: 100%; margin: 0; background: #000; }
+/* Il dito può muovere il cesto anche fuori dal riquadro, senza scorrere o ingrandire la pagina. */
+body { display: grid; place-items: center; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+body > p { color: #fff; font: 16px sans-serif; }
+[hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#stage { position: relative; width: calc(800px * var(--scale, 1)); height: calc(600px * var(--scale, 1)); }
+#stage canvas { display: block; width: 100%; height: 100%; }
+/* Coordinate dell'originale: 800 × 600, poi ingrandite insieme al gioco. */
+#overlay { position: absolute; inset: 0 auto auto 0; width: 800px; height: 600px; transform: scale(var(--scale, 1)); transform-origin: 0 0; pointer-events: none; }
+#overlay > * { pointer-events: auto; }
+:focus-visible { outline: 2px solid #ffa800; outline-offset: 1px; }
+
+/* I riquadri li disegna già il gioco: qui c'è solo il testo. */
+#result { display: contents; }
+#result :is(input, textarea, button) { position: absolute; box-sizing: border-box; margin: 0; border: 0; padding: 2px 3px; background: none; color: #000; font: 20px/24px Arial, Helvetica, sans-serif; pointer-events: auto; user-select: text; -webkit-user-select: text; }
+#result textarea { resize: none; overflow: hidden; }
+#result button { border-radius: 50%; cursor: pointer; }
+
+#highscores { position: absolute; left: 47px; top: 45px; box-sizing: border-box; width: 706px; height: 510px; padding: 24px 32px; background: rgb(0 0 0 / 0.8); color: #fff; font: 16px/1.2 Arial, Helvetica, sans-serif; text-align: center; }
+#highscores h1 { margin: 0 0 16px; font-size: 36px; }
+#highscores table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; }
+#highscores :is(th, td) { height: 30px; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#highscores th { color: #ffa800; }
+#highscores tr > :nth-child(1) { width: 48px; }
+#highscores tr > :nth-child(2) { width: 170px; }
+#highscores tr > :nth-child(4) { width: 64px; text-align: right; }
+#highscores tr > :nth-child(5) { width: 92px; text-align: right; }
+#highscores [aria-current] { color: #fc0; font-weight: bold; }
+#next { position: absolute; bottom: 22px; left: 50%; translate: -50%; border: 0; padding: 4px; background: none; color: #fff; font: bold 20px Arial, Helvetica, sans-serif; cursor: pointer; }
+#next span { color: #ffa800; }
+
+#fullscreen { position: fixed; right: 8px; bottom: 8px; border: 0; padding: 8px; background: rgb(0 0 0 / 0.5); color: #fff; line-height: 0; cursor: pointer; }

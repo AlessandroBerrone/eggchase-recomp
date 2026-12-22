@@ -3,7 +3,7 @@
     "target": "es2023",
     "module": "nodenext",
     "lib": ["es2023", "dom"],
-    "types": ["node"],
+    "types": ["node", "vite/client"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
@@ -12,5 +12,5 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "tools"]
+  "include": ["src", "test", "tools", "vite.config.ts"]
 }
