@@ -6,6 +6,7 @@ import { Renderer } from "./render/renderer.ts";
 import {
   BUTTONS, creditsStage, FIELDS, highscoreStage, matchStage, OVER_FRAME, titleStage, type Stage,
 } from "./render/stage.ts";
+import { applyLanguage, savedLanguage, type Language } from "./ui/language.ts";
 import { ResultForm, ScoreTable } from "./ui/panels.ts";
 
 const WIDTH = 800;
@@ -16,28 +17,35 @@ const MAX_LAG_MS = 250;
 const FILLS_SCREEN = window.matchMedia("(display-mode: fullscreen), (display-mode: standalone), (pointer: coarse)");
 
 const canvas = document.querySelector("canvas")!;
+const tools = document.querySelector<HTMLElement>("#tools")!;
+const languageButton = document.querySelector<HTMLButtonElement>("#language")!;
 const fullscreenButton = document.querySelector<HTMLButtonElement>("#fullscreen")!;
 const context = canvas.getContext("2d")!;
 
 type Screen = "title" | "match" | "form" | "highscores" | "credits";
 
 function start(renderer: Renderer, newSounds: () => HenSounds): void {
-  const highscores = new Highscores(openStorage());
+  const storage = openStorage();
+  const highscores = new Highscores(storage);
+  let language = savedLanguage(storage);
   let screen: Screen = "title";
   let showCursor = true;
   let match = new Match();
   let sounds: HenSounds | undefined;
   let pointed: Stage["pointed"];
+  /** Posizione in classifica dell'ultima partita. */
+  let latest: number | undefined;
   let mouseX = 0;
   let last = performance.now();
   let lag = 0;
   let dirty = true;
 
-  const stage = (): Stage => {
+  const stage = (): Stage => ({ ...originalStage(), pointed, english: language === "en" });
+  const originalStage = (): Stage => {
     switch (screen) {
-      case "title": return { ...titleStage(showCursor), pointed };
+      case "title": return titleStage(showCursor);
       case "highscores": return highscoreStage();
-      case "credits": return { ...creditsStage(), pointed };
+      case "credits": return creditsStage();
       default: return matchStage(match);
     }
   };
@@ -47,7 +55,20 @@ function start(renderer: Renderer, newSounds: () => HenSounds): void {
     dirty = true;
     // Il puntatore scompare solo durante la partita, se chiesto nella schermata iniziale.
     document.documentElement.style.cursor = canvas.style.cursor = next === "match" && !showCursor ? "none" : "default";
-    fullscreenButton.hidden = !document.fullscreenEnabled || document.fullscreenElement !== null || next === "match";
+    tools.hidden = next === "match";
+  };
+  const setLanguage = (next: Language) => {
+    language = next;
+    applyLanguage(language, storage);
+    languageButton.textContent = language === "en" ? "DE" : "EN";
+    languageButton.title = languageButton.ariaLabel = language === "en" ? "Original German texts" : "English texts";
+    dirty = true;
+  };
+  const play = () => {
+    match = new Match(undefined, performance.now());
+    sounds ??= newSounds();
+    lag = 0;
+    show("match");
   };
   const render = () => {
     const { width, height } = canvas.getBoundingClientRect();
@@ -72,21 +93,16 @@ function start(renderer: Renderer, newSounds: () => HenSounds): void {
     },
     (name, comment) => {
       // Senza nome l'originale non registrava il punteggio.
-      const position = name ? highscores.add({ name, comment, points: match.score, date: new Date().toISOString() }) : undefined;
+      latest = name ? highscores.add({ name, comment, points: match.score, date: new Date().toISOString() }) : undefined;
       show("highscores");
-      table.show(highscores.list(), position);
+      table.show(highscores.list(), latest, language);
     },
   );
-  const table = new ScoreTable(() => show("credits"));
+  const table = new ScoreTable(play, () => show("credits"));
 
   const press = (button: number | undefined) => {
     switch (button) {
-      case BUTTONS.start:
-        match = new Match(undefined, performance.now());
-        sounds ??= newSounds();
-        lag = 0;
-        show("match");
-        break;
+      case BUTTONS.start: play(); break;
       case BUTTONS.hideCursor:
       case BUTTONS.showCursor:
         showCursor = button === BUTTONS.showCursor;
@@ -124,6 +140,11 @@ function start(renderer: Renderer, newSounds: () => HenSounds): void {
     point(event, "over");
     press(pointed?.button);
   });
+  languageButton.addEventListener("click", () => {
+    setLanguage(language === "en" ? "de" : "en");
+    if (screen === "highscores") table.show(highscores.list(), latest, language);
+  });
+  fullscreenButton.hidden = !document.fullscreenEnabled;
   fullscreenButton.addEventListener("click", toggleFullscreen);
   window.addEventListener("keydown", (event) => {
     const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
@@ -132,7 +153,7 @@ function start(renderer: Renderer, newSounds: () => HenSounds): void {
   });
   window.addEventListener("resize", layout);
   document.addEventListener("fullscreenchange", () => {
-    fullscreenButton.hidden = document.fullscreenElement !== null || screen === "match";
+    fullscreenButton.hidden = document.fullscreenElement !== null;
     layout();
   });
 
@@ -157,6 +178,7 @@ function start(renderer: Renderer, newSounds: () => HenSounds): void {
     }
     requestAnimationFrame(loop);
   };
+  setLanguage(language);
   show("title");
   layout();
   requestAnimationFrame(loop);
@@ -177,7 +199,7 @@ try {
 } catch (error) {
   console.error(error);
   const message = document.createElement("p");
-  message.textContent = "Il gioco non si è caricato. Ricarica la pagina per riprovare.";
+  message.textContent = "The game did not load. Reload the page to try again.";
   document.querySelector("#stage")!.replaceWith(message);
 }
 

@@ -15,6 +15,8 @@ export interface Stage {
   pointed?: { button: number; state: "over" | "down" } | undefined;
   /** Elementi del fotogramma principale da non disegnare. */
   hidden?: readonly number[];
+  /** Mostra le traduzioni al posto dei testi tedeschi. */
+  english?: boolean;
 }
 
 const TITLE_FRAME = 1;
