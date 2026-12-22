@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { Match, OFFSTAGE, type Kind, type Luck, type PopupName } from "../src/game/match.ts";
-import { decode, type Observation } from "../tools/reference/encoding.ts";
+import { OFFSTAGE, type Kind, type PopupName } from "../src/game/match.ts";
+import { decode } from "../tools/reference/encoding.ts";
+import { judgements, number, replay, wasCaught as caught, type Observed } from "../tools/reference/replay.ts";
 
-type Observed = Extract<Observation, { values: unknown }>;
 const NAMES = ["caught", "missed", "edges", "late"];
 const games = new Map(NAMES.map((name) => {
   const rows = JSON.parse(readFileSync(new URL(`reference/${name}.json`, import.meta.url), "utf8"));
@@ -13,18 +13,6 @@ const games = new Map(NAMES.map((name) => {
 
 const POINTS: Record<string, number> = { normal: 1, silber: 5, gold: 10, kacke: -10 };
 const COUNTERS = ["st_normal", "st_silber", "st_gold", "st_kacke", "st_missed"] as const;
-
-const number = (o: Observed, key: string) => Number(o.values[key]);
-
-/** Ogni valutazione con lo stato che ha prodotto, cioè l'osservazione successiva. */
-function judgements(game: Observation[]) {
-  const states = game.filter((o): o is Observed => o.event !== "move");
-  return states.flatMap((o, i) => (o.event === "judge" ? [{ before: o, after: states[i + 1]!, kind: String(o.values["ei_sorte"]) }] : []));
-}
-const caught = (o: Observed) => {
-  const offset = number(o, "mousekorb_xpos") - number(o, "xpos");
-  return offset >= -32 && offset <= 18;
-};
 
 test("riferimento: punti e contatori dell'originale seguono le regole del piano", () => {
   for (const [name, game] of games) {
@@ -53,40 +41,19 @@ const POPUPS: Record<PopupName, string> = {
 /** L'originale nasconde le clip in vari punti fuori dallo schermo: qui valgono tutti uguale. */
 const visible = (x: number) => (x < -100 ? OFFSTAGE : x);
 
-/** Ripete nella partita le stesse scelte casuali fatte dall'originale. */
-function luckOf(game: Observation[]): Luck {
-  const spawns = game.filter((o): o is Observed => o.event === "spawn");
-  const rolls = spawns.flatMap((o) => {
-    const place = { 133: 0, 267: 200, 400: 334, 533: 467, 666: 600 }[number(o, "xpos")]!;
-    const kind = { normal: 0, kacke: 60, silber: 80, gold: 95 }[String(o.values["ei_sorte"])]!;
-    return [place, 0, kind];
-  });
-  const splats = judgements(game)
-    .filter(({ before, kind }) => !caught(before) && kind !== "kacke")
-    .map(({ after }) => number(after, "eikaputt"));
-  return { integer: () => rolls.shift()!, fraction: () => splats.shift()! };
-}
-
 for (const [name, game] of games) {
   test(`logica: la partita "${name}" coincide con l'originale a ogni fotogramma`, () => {
     const states = new Map<number, Observed>(); // a inizio tick, prima della presa
     const results = new Map<number, Observed>(); // a fine tick
-    const moves = new Map<number, number>();
     for (const o of game) {
-      if (o.event === "move") {
-        moves.set(o.tick, o.x);
-        continue;
-      }
+      if (o.event === "move") continue;
       if (o.event === "state") states.set(o.tick, o);
       results.set(o.tick, o);
     }
     const last = Math.max(...results.keys());
-    const match = new Match(luckOf(game), states.get(1)!.timer - 40);
-    let mouse = 453; // il clic su START
     let compared = 0;
-    for (let tick = 1; tick <= last; tick++) {
-      match.step(mouse);
-      mouse = moves.get(tick) ?? mouse;
+    for (const match of replay(game)) {
+      const { tick } = match;
       const o = results.get(tick)!;
       const expected: Record<string, unknown> = {};
       const actual: Record<string, unknown> = {};
@@ -123,8 +90,10 @@ for (const [name, game] of games) {
       }
       compared += Object.keys(actual).length;
       assert.deepEqual(actual, expected, `tick ${tick}`);
+      if (tick < last) continue;
+      assert.equal(match.phase, "over");
+      break;
     }
-    assert.equal(match.phase, "over");
     assert.ok(compared > 30_000, `solo ${compared} confronti`);
   });
 }

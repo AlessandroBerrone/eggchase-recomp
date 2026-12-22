@@ -8,12 +8,12 @@
 
   <p align="center">
     <a href="#-roadmap"><img src="https://img.shields.io/badge/🥚_Status-in_development-F97316?style=for-the-badge" alt="Status: in development" /></a>
-    <a href="#-roadmap"><img src="https://img.shields.io/badge/🗺️_Phases-3_of_7_done-0EA5E9?style=for-the-badge" alt="3 of 7 phases done" /></a>
+    <a href="#-roadmap"><img src="https://img.shields.io/badge/🗺️_Phases-4_of_7_done-0EA5E9?style=for-the-badge" alt="4 of 7 phases done" /></a>
   </p>
 
   <p align="center">
     <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
-    <img src="https://img.shields.io/badge/PixiJS-E72264?style=for-the-badge" alt="PixiJS" />
+    <img src="https://img.shields.io/badge/Canvas_2D-E72264?style=for-the-badge" alt="Canvas 2D" />
     <img src="https://img.shields.io/badge/Tauri-24C8DB?style=for-the-badge&logo=tauri&logoColor=white" alt="Tauri" />
     <img src="https://img.shields.io/badge/Targets-Web_%2B_Windows-2563EB?style=for-the-badge" alt="Targets: web and Windows" />
     <a href="#-licensing"><img src="https://img.shields.io/badge/project-Unofficial%20Fan%20Recomp-DB2777?style=for-the-badge" alt="Unofficial fan recompilation" /></a>
@@ -42,7 +42,7 @@
 
 That is why the x86 code is not what gets recompiled: it is the same player any Flash game shipped with. The game's ActionScript bytecode and timeline are translated to TypeScript instead, with a single codebase for the browser and for a Windows program.
 
-> 🚧 **Work in progress.** There is no playable build yet. Sections marked as *planned* describe where the project is going, and the [roadmap](#-roadmap) shows where it is.
+> 🚧 **Work in progress.** A match can be played in the browser from the source code; the end screen, high scores and Windows program are still missing. Sections marked as *planned* describe where the project is going, and the [roadmap](#-roadmap) shows where it is.
 
 ---
 
@@ -143,18 +143,18 @@ These show the **original game** running in Ruffle, used as the reference for th
 
 ```text
 ┌────────────────────────┐   ┌────────────────────────┐   ┌────────────────────────┐
-│   ORIGINAL GAME        │   │   EXTRACTION           │   │   RECOMP (planned)     │
+│   ORIGINAL GAME        │   │   EXTRACTION           │   │   RECOMP               │
 │ EggHunt.exe            │──►│ npm run extract        │──►│ Game logic, 25 fps     │
-│ Flash Player 5 + SWF 5 │   │ Images · sounds        │   │ PixiJS renderer        │
-│ (not needed to build)  │   │ Shapes · timeline      │   │ Browser + Tauri app    │
+│ Flash Player 5 + SWF 5 │   │ Images · sounds        │   │ Canvas 2D renderer     │
+│ (not needed to build)  │   │ Shapes · timeline      │   │ Browser (Tauri later)  │
 └────────────────────────┘   └────────────────────────┘   └────────────────────────┘
 ```
 
 | Component | Technology | Role |
 | :--- | :--- | :--- |
 | **Extraction** | TypeScript ([`src/extract/`](src/extract)) | Reads the SWF inside `EggHunt.exe` and generates images, sounds, shapes, timeline and disassembled scripts in [`assets/`](assets) |
-| **Game logic** | TypeScript *(planned)* | Rules, score and timeline, independent of graphics and with reproducible random numbers |
-| **Renderer** | [PixiJS](https://github.com/pixijs/pixijs) *(planned)* | Draws hens, eggs, basket and score bar |
+| **Game logic** | TypeScript ([`src/game/`](src/game)) | Rules, score and timeline, independent of graphics and with reproducible random numbers |
+| **Renderer** | Canvas 2D ([`src/render/`](src/render)) | Draws the original shapes, images and text, with no runtime dependencies |
 | **Windows program** | [Tauri](https://tauri.app/) *(planned)* | Packages the web version using WebView2 |
 | **Reference** | [Ruffle](https://github.com/ruffle-rs/ruffle) | Runs the original movie for comparison only; it is not part of the recomp |
 
@@ -180,7 +180,7 @@ The movie has 107 main frames, 25 animated clips, 46 script blocks (about 400 li
 ### Runtime & Packaging
 <p align="center">
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" /></a>
-  <a href="https://pixijs.com/"><img src="https://img.shields.io/badge/PixiJS-E72264?style=for-the-badge" alt="PixiJS" /></a>
+  <a href="https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API"><img src="https://img.shields.io/badge/Canvas_2D-E72264?style=for-the-badge" alt="Canvas 2D" /></a>
   <a href="https://tauri.app/"><img src="https://img.shields.io/badge/Tauri-24C8DB?style=for-the-badge&logo=tauri&logoColor=white" alt="Tauri" /></a>
 </p>
 
@@ -196,7 +196,7 @@ The movie has 107 main frames, 25 animated clips, 46 script blocks (about 400 li
 
 ## 🚀 Getting Started
 
-There is nothing to play yet, but the extracted resources are already in the repository: you do not need the original game to work on the recomp.
+The extracted resources are already in the repository: you do not need the original game to play or work on the recomp.
 
 ### Prerequisites
 - **Node.js** v22.18+ and **npm**
@@ -214,7 +214,12 @@ There is nothing to play yet, but the extracted resources are already in the rep
    npm install
    ```
 
-3. **Run the checks**:
+3. **Play in the browser**, at the address shown in the terminal:
+   ```bash
+   npm run dev
+   ```
+
+4. **Run the checks**:
    ```bash
    npm run typecheck
    npm test
@@ -242,8 +247,12 @@ The format is described in [`src/extract/README.md`](src/extract/README.md) (in 
 
 | Command | Description |
 | :--- | :--- |
+| `npm run dev` | Starts the game locally. |
+| `npm run build` | Builds the web version into `dist/`. |
+| `npm run preview` | Serves the built version. |
 | `npm run typecheck` | Full TypeScript type-check. |
 | `npm test` | Runs the tests. |
+| `npm run compare` | Compares the graphics with the screenshots of the original, using Chrome. |
 | `npm run extract -- <path>` | *(Optional)* Regenerates `assets/` from the original `EggHunt.exe`. |
 | `npm run reference -- <path>` | *(Optional)* Replays the original in Ruffle and regenerates `test/reference/`. |
 
@@ -266,9 +275,15 @@ eggchase-recomp/
 ├── docs/              # Banner and screenshots used in this README
 ├── src/extract/       # Resource extractor
 ├── src/game/          # Game rules, without graphics
+├── src/render/        # Canvas 2D renderer
+├── src/audio.ts       # Hen sounds
+├── src/main.ts        # Browser entry point
 ├── test/              # Tests and recorded matches of the original
+├── tools/compare/     # Graphics comparison with the original
 ├── tools/reference/   # Recorder for those matches
+├── index.html
 ├── package.json
+├── vite.config.ts
 └── tsconfig.json
 ```
 
@@ -282,7 +297,7 @@ Each phase is a pull request and closes only when its check passes.
 - [x] **1. Extraction**: images, sounds, shapes and timeline generated from the executable.
 - [x] **2. Reference**: recorded matches of the original, with screenshots, scores and timings.
 - [x] **3. Logic**: rules, score and timeline at 25 fps, without graphics.
-- [ ] **4. Graphics and sound**: title screen, countdown, hens, basket, score bar and hen sounds.
+- [x] **4. Graphics and sound**: title screen, countdown, hens, basket, score bar and hen sounds.
 - [ ] **5. Complete game**: end of match, local high scores, full screen and cursor option.
 - [ ] **6. Distribution**: web version and Windows program.
 - [ ] **7. Optional extras**: play again, Italian translation, touch controls and high resolution.

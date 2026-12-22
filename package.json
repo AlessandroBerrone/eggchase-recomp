@@ -10,12 +10,17 @@
     "extract": "node src/extract/cli.ts",
     "typecheck": "tsc",
     "test": "node --test \"test/*.test.ts\"",
-    "reference": "node tools/reference/record.ts"
+    "reference": "node tools/reference/record.ts",
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "compare": "node tools/compare/compare.ts"
   },
   "devDependencies": {
     "@ruffle-rs/ruffle": "^0.8.0",
     "@types/node": "^22.20.8",
     "playwright-core": "^1.66.1",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
   }
 }
