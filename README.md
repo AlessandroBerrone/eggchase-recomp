@@ -8,7 +8,7 @@
 
   <p align="center">
     <a href="#-roadmap"><img src="https://img.shields.io/badge/🥚_Status-in_development-F97316?style=for-the-badge" alt="Status: in development" /></a>
-    <a href="#-roadmap"><img src="https://img.shields.io/badge/🗺️_Phases-2_of_7_done-0EA5E9?style=for-the-badge" alt="2 of 7 phases done" /></a>
+    <a href="#-roadmap"><img src="https://img.shields.io/badge/🗺️_Phases-3_of_7_done-0EA5E9?style=for-the-badge" alt="3 of 7 phases done" /></a>
   </p>
 
   <p align="center">
@@ -265,6 +265,7 @@ eggchase-recomp/
 ├── assets/            # Extracted resources: movie.json, images/, sounds/
 ├── docs/              # Banner and screenshots used in this README
 ├── src/extract/       # Resource extractor
+├── src/game/          # Game rules, without graphics
 ├── test/              # Tests and recorded matches of the original
 ├── tools/reference/   # Recorder for those matches
 ├── package.json
@@ -280,7 +281,7 @@ Each phase is a pull request and closes only when its check passes.
 - [x] Analysis of the executable and recompilation plan.
 - [x] **1. Extraction**: images, sounds, shapes and timeline generated from the executable.
 - [x] **2. Reference**: recorded matches of the original, with screenshots, scores and timings.
-- [ ] **3. Logic**: rules, score and timeline at 25 fps, without graphics.
+- [x] **3. Logic**: rules, score and timeline at 25 fps, without graphics.
 - [ ] **4. Graphics and sound**: title screen, countdown, hens, basket, score bar and hen sounds.
 - [ ] **5. Complete game**: end of match, local high scores, full screen and cursor option.
 - [ ] **6. Distribution**: web version and Windows program.
