@@ -5,7 +5,8 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 import { ORIGINAL_SHA256, sha256, swfFromProjector } from "../../src/extract/projector.ts";
-import { instrument, VARIABLES } from "./instrument.ts";
+import { encode, type Observation, type Value } from "./encoding.ts";
+import { FIELDS, instrument } from "./instrument.ts";
 
 /** Per ogni oggetto: [scarto del mouse dal suo x, ritardo in fotogrammi]. Si ripete in ciclo. */
 const GAMES: { name: string; seed: number; plan: [number, number][]; shots: number[] }[] = [
@@ -64,11 +65,10 @@ try {
       await shoot("end");
     }
     const log = (await page.evaluate("log")) as (string | number)[][];
-    const events = log.map(([tick, event, ...values]) => {
-      if (event === "move") return { tick, event, x: values[0] };
-      const number = (v: string | number | undefined) => (v === "" || v === undefined || Number.isNaN(Number(v)) ? v : Number(v));
-      return { tick, event, timer: number(values[0]), ...Object.fromEntries(VARIABLES.map((key, i) => [key, number(values[i + 1])])) };
-    });
+    const parse = (v: string | number | undefined): Value => (v === undefined || v === "" ? null : Number.isNaN(Number(v)) ? v : Number(v));
+    const events = encode(log.map(([tick, event, ...values]): Observation => event === "move"
+      ? { tick: Number(tick), event, x: Number(values[0]) }
+      : { tick: Number(tick), event: event as "state", timer: Number(values[0]), values: Object.fromEntries(FIELDS.map((key, i) => [key, parse(values[i + 1])])) }));
     const lines = events.map((event) => `  ${JSON.stringify(event)}`).join(",\n");
     writeFileSync(join(output, `${name}.json`), `[\n${lines}\n]\n`);
     console.log(`${name}: ${events.length} eventi`);
