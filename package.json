@@ -9,10 +9,13 @@
   "scripts": {
     "extract": "node src/extract/cli.ts",
     "typecheck": "tsc",
-    "test": "node --test \"test/*.test.ts\""
+    "test": "node --test \"test/*.test.ts\"",
+    "reference": "node tools/reference/record.ts"
   },
   "devDependencies": {
+    "@ruffle-rs/ruffle": "^0.8.0",
     "@types/node": "^22.20.8",
+    "playwright-core": "^1.66.1",
     "typescript": "^7.1.2"
   }
 }
