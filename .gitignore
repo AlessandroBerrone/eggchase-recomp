@@ -1,3 +1,6 @@
+# Dipendenze
+/node_modules/
+
 # File originali del gioco
 /original/
 *.exe
