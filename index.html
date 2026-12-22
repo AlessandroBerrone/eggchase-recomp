@@ -5,15 +5,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>EGGchase</title>
     <link rel="icon" href="data:,">
-    <style>
-      html, body { height: 100%; margin: 0; background: #000; }
-      body { display: grid; place-items: center; overflow: hidden; }
-      canvas { width: 800px; height: 600px; touch-action: none; }
-      p { color: #fff; font: 16px sans-serif; }
-    </style>
+    <link rel="stylesheet" href="/src/ui/style.css">
   </head>
   <body>
-    <canvas aria-label="EGGchase"></canvas>
+    <main id="stage">
+      <canvas aria-label="EGGchase"></canvas>
+      <!-- I testi seguono la lingua dell'originale. -->
+      <div id="overlay" lang="de">
+        <form id="result" autocomplete="off" hidden>
+          <label class="visually-hidden" for="name">Name</label>
+          <input id="name" maxlength="40">
+          <label class="visually-hidden" for="comment">Kommentar</label>
+          <textarea id="comment" maxlength="96"></textarea>
+          <button id="send" aria-label="Weiter"></button>
+        </form>
+        <section id="highscores" aria-labelledby="highscores-title" hidden>
+          <h1 id="highscores-title">Highscore</h1>
+          <table>
+            <thead>
+              <tr><th scope="col">Platz</th><th scope="col">Name</th><th scope="col">Kommentar</th><th scope="col">Punkte</th><th scope="col">Datum</th></tr>
+            </thead>
+            <tbody id="scores"></tbody>
+          </table>
+          <p id="no-scores">Noch keine Einträge.</p>
+          <button id="next">[<span>Weiter</span>]</button>
+        </section>
+      </div>
+    </main>
+    <button id="fullscreen" title="Schermo intero (F)" aria-label="Schermo intero" hidden>
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

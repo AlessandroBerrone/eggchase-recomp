@@ -8,7 +8,7 @@
 
   <p align="center">
     <a href="#-roadmap"><img src="https://img.shields.io/badge/🥚_Status-in_development-F97316?style=for-the-badge" alt="Status: in development" /></a>
-    <a href="#-roadmap"><img src="https://img.shields.io/badge/🗺️_Phases-4_of_7_done-0EA5E9?style=for-the-badge" alt="4 of 7 phases done" /></a>
+    <a href="#-roadmap"><img src="https://img.shields.io/badge/🗺️_Phases-5_of_7_done-0EA5E9?style=for-the-badge" alt="5 of 7 phases done" /></a>
   </p>
 
   <p align="center">
@@ -42,7 +42,7 @@
 
 That is why the x86 code is not what gets recompiled: it is the same player any Flash game shipped with. The game's ActionScript bytecode and timeline are translated to TypeScript instead, with a single codebase for the browser and for a Windows program.
 
-> 🚧 **Work in progress.** A match can be played in the browser from the source code; the end screen, high scores and Windows program are still missing. Sections marked as *planned* describe where the project is going, and the [roadmap](#-roadmap) shows where it is.
+> 🚧 **Work in progress.** The game is complete and can be played in the browser from the source code; the published web version and the Windows program are still missing. Sections marked as *planned* describe where the project is going, and the [roadmap](#-roadmap) shows where it is.
 
 ---
 
@@ -134,7 +134,7 @@ These show the **original game** running in Ruffle, used as the reference for th
 - 🪟 **Windows program** packaged with Tauri.
 
 ### 🏆 3. Complete and Offline
-- 💾 **Local high scores**: the original sends name and score over HTTP to an external site, the recomp does not.
+- 💾 **Local high scores**: the original sends name and score over HTTP to an external site, the recomp keeps the ten best on your computer.
 - 🔁 **Optional extras**: play again without restarting, Italian translation, touch controls and high resolution, each of which can be turned off.
 
 ---
@@ -264,6 +264,9 @@ The format is described in [`src/extract/README.md`](src/extract/README.md) (in 
 | :--- | :--- | :--- |
 | **Move the basket** | Move left and right | *Planned, optional* |
 | **Start a match** | Click **START** | *Planned, optional* |
+| **Hide the pointer while playing** | Untick *Mauszeiger im Spiel anzeigen?* | n/a |
+| **Full screen** | Click the corner button or press **F** | *Planned, optional* |
+| **Play again** | Click **Fenster schliessen** on the last screen, or reload the page | *Planned, optional* |
 
 ---
 
@@ -274,8 +277,9 @@ eggchase-recomp/
 ├── assets/            # Extracted resources: movie.json, images/, sounds/
 ├── docs/              # Banner and screenshots used in this README
 ├── src/extract/       # Resource extractor
-├── src/game/          # Game rules, without graphics
+├── src/game/          # Game rules and high scores, without graphics
 ├── src/render/        # Canvas 2D renderer
+├── src/ui/            # End screen form, high scores and page style
 ├── src/audio.ts       # Hen sounds
 ├── src/main.ts        # Browser entry point
 ├── test/              # Tests and recorded matches of the original
@@ -298,8 +302,8 @@ Each phase is a pull request and closes only when its check passes.
 - [x] **2. Reference**: recorded matches of the original, with screenshots, scores and timings.
 - [x] **3. Logic**: rules, score and timeline at 25 fps, without graphics.
 - [x] **4. Graphics and sound**: title screen, countdown, hens, basket, score bar and hen sounds.
-- [ ] **5. Complete game**: end of match, local high scores, full screen and cursor option.
-- [ ] **6. Distribution**: web version and Windows program.
+- [x] **5. Complete game**: end of match, local high scores, full screen and cursor option.
+- [ ] **6. Distribution**: web version playable from a link and Windows program.
 - [ ] **7. Optional extras**: play again, Italian translation, touch controls and high resolution.
 
 ---

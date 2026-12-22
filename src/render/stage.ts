@@ -11,12 +11,19 @@ export interface Stage {
   /** Clip senza nome, indicate dal numero dell'elemento. */
   unnamed: Record<number, ClipState>;
   text: Record<string, string>;
+  /** Pulsante sotto il puntatore. */
+  pointed?: { button: number; state: "over" | "down" } | undefined;
+  /** Elementi del fotogramma principale da non disegnare. */
+  hidden?: readonly number[];
 }
 
 const TITLE_FRAME = 1;
 const PLAY_FRAME = 102;
-const OVER_FRAME = 105;
-/** Casella "mostra il puntatore" della schermata iniziale: fotogramma 2 = spuntata. */
+export const OVER_FRAME = 105;
+const SENT_FRAME = 106;
+const CREDITS_FRAME = 107;
+const GAME_OVER_TEXT = 119;
+/** Casella "mostra il puntatore" della schermata iniziale: fotogramma 2 = spuntata, 3 = vuota. */
 const CURSOR_CHECKBOX = 33;
 const VERSION = "v1.3b";
 const RED: Rgba = [255, 0, 0, 255];
@@ -32,8 +39,24 @@ const STAIN_CLIPS: Record<StainName, string> = { egg1: "eikaputt1", egg2: "eikap
 /** Ultimo fotogramma della caduta: l'oggetto è già nascosto. */
 const LANDED = 20;
 
-export function titleStage(): Stage {
-  return { frame: TITLE_FRAME, clips: {}, unnamed: { [CURSOR_CHECKBOX]: { frame: 2 } }, text: { version: VERSION } };
+/** Pulsanti dell'originale, indicati dal numero dell'elemento. */
+export const BUTTONS = { start: 25, hideCursor: 30, showCursor: 32, send: 121, mail: 131, close: 136, website: 141 } as const;
+/** Campi di testo della schermata finale. */
+export const FIELDS = { name: 124, comment: 122 } as const;
+
+export function titleStage(showCursor = true): Stage {
+  return {
+    frame: TITLE_FRAME, clips: {}, unnamed: { [CURSOR_CHECKBOX]: { frame: showCursor ? 2 : 3 } }, text: { version: VERSION },
+  };
+}
+
+/** Lo sfondo della classifica, che l'originale teneva sul suo sito: il paesaggio senza la scritta GAME OVER. */
+export function highscoreStage(): Stage {
+  return { frame: SENT_FRAME, clips: {}, unnamed: {}, text: {}, hidden: [GAME_OVER_TEXT] };
+}
+
+export function creditsStage(): Stage {
+  return { frame: CREDITS_FRAME, clips: {}, unnamed: {}, text: {} };
 }
 
 export function matchStage(match: Match): Stage {

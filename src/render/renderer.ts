@@ -1,4 +1,4 @@
-import type { ColorTransform, Matrix, Rgba } from "../extract/reader.ts";
+import type { ColorTransform, Matrix, Rect, Rgba } from "../extract/reader.ts";
 import type { Character, Frame, Place } from "../extract/swf.ts";
 import type { Library } from "./library.ts";
 import type { ClipState, Stage } from "./stage.ts";
@@ -10,6 +10,7 @@ const GUTTER = 40;
 
 type Placed = Omit<Place, "op" | "move"> & { character: number };
 type Context = CanvasRenderingContext2D;
+export interface Box { x: number; y: number; width: number; height: number }
 const css = ([r, g, b, a]: Rgba) => `rgb(${r} ${g} ${b} / ${a / 255})`;
 
 /** Applica i fotogrammi da 1 a `frame` e restituisce gli elementi presenti, dal fondo alla cima. */
@@ -58,23 +59,59 @@ export class Renderer {
 
   /** Numero del pulsante sotto un punto, in pixel dell'originale. */
   buttonAt(context: Context, stage: Stage, x: number, y: number): number | undefined {
-    const { frames } = this.library.movie;
-    for (const placed of this.list("root", frames, stage.frame).toReversed()) {
-      const button = this.character(placed.character);
-      if (button.type !== "button") continue;
-      const hit = button.records.some((record) => {
+    context.save();
+    context.resetTransform();
+    const button = this.findButton(context, stage, "root", this.library.movie.frames, stage.frame, x * TWIPS, y * TWIPS);
+    context.restore();
+    return button;
+  }
+
+  private findButton(
+    context: Context, stage: Stage, owner: string, frames: Frame[], frame: number, x: number, y: number,
+  ): number | undefined {
+    for (const placed of this.list(owner, frames, frame).toReversed()) {
+      const character = this.character(placed.character);
+      if (character.type !== "button" && character.type !== "sprite") continue;
+      context.save();
+      if (placed.matrix) context.transform(...placed.matrix);
+      let found: number | undefined;
+      if (character.type === "sprite") {
+        const state = placed.name ? stage.clips[placed.name] : stage.unnamed[placed.character];
+        found = this.findButton(context, stage, String(placed.character), character.frames, state?.frame ?? 1, x, y);
+      } else if (character.records.some((record) => {
         if (!record.states.includes("hit")) return false;
         context.save();
-        context.resetTransform();
-        if (placed.matrix) context.transform(...placed.matrix);
         context.transform(...record.matrix);
-        const inside = this.contains(context, this.character(record.character), x * TWIPS, y * TWIPS);
+        const inside = this.contains(context, this.character(record.character), x, y);
         context.restore();
         return inside;
-      });
-      if (hit) return placed.character;
+      })) found = placed.character;
+      context.restore();
+      if (found !== undefined) return found;
     }
     return undefined;
+  }
+
+  /** Riquadro di un elemento del fotogramma principale, in pixel dell'originale. Non considera rotazioni. */
+  boxOf(id: number, frame: number): Box {
+    const placed = this.list("root", this.library.movie.frames, frame).find(({ character }) => character === id);
+    if (!placed) throw new Error(`Elemento ${id} assente dal fotogramma ${frame}`);
+    const [a, , , d, tx, ty] = placed.matrix ?? [1, 0, 0, 1, 0, 0];
+    const { xMin, xMax, yMin, yMax } = this.boundsOf(id);
+    return {
+      x: (xMin * a + tx) / TWIPS, y: (yMin * d + ty) / TWIPS,
+      width: ((xMax - xMin) * a) / TWIPS, height: ((yMax - yMin) * d) / TWIPS,
+    };
+  }
+
+  private boundsOf(id: number): Rect {
+    const character = this.character(id);
+    if ("bounds" in character) return character.bounds;
+    if (character.type !== "button") throw new Error(`Elemento ${id} senza dimensioni`);
+    const hit = character.records.find(({ states }) => states.includes("hit"))!;
+    const { xMin, xMax, yMin, yMax } = this.boundsOf(hit.character);
+    const [a, , , d, tx, ty] = hit.matrix;
+    return { xMin: xMin * a + tx, xMax: xMax * a + tx, yMin: yMin * d + ty, yMax: yMax * d + ty };
   }
 
   private contains(context: Context, character: Character, x: number, y: number): boolean {
@@ -109,6 +146,7 @@ export class Renderer {
 
   private drawFrame(context: Context, stage: Stage, owner: string, frames: Frame[], frame: number, color?: Rgba): void {
     for (const placed of this.list(owner, frames, frame)) {
+      if (owner === "root" && stage.hidden?.includes(placed.character)) continue;
       const state = (placed.name ? stage.clips[placed.name] : stage.unnamed[placed.character]) ?? {};
       this.drawPlaced(context, stage, placed.character, placed.matrix, placed.color, state, color);
     }
@@ -133,11 +171,13 @@ export class Renderer {
       case "text": this.drawText(context, character); break;
       case "edit": this.drawField(context, character, stage, color); break;
       case "sprite": this.drawFrame(context, stage, String(id), character.frames, state.frame ?? 1, color); break;
-      case "button":
+      case "button": {
+        const look = stage.pointed?.button === id ? stage.pointed.state : "up";
         for (const record of character.records) {
-          if (record.states.includes("up")) this.drawPlaced(context, stage, record.character, record.matrix, record.color);
+          if (record.states.includes(look)) this.drawPlaced(context, stage, record.character, record.matrix, record.color);
         }
         break;
+      }
       default: throw new Error(`Elemento ${id} di tipo ${character.type} non disegnabile`);
     }
     context.restore();
