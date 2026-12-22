@@ -3,10 +3,11 @@ import { dirname, join } from "node:path";
 import { ORIGINAL_SHA256, sha256, swfFromProjector } from "./projector.ts";
 import { extractSwf } from "./swf.ts";
 
-const input = process.argv[2] ?? "original/EggHunt.exe";
-const output = process.argv[3] ?? "build/assets";
+const input = process.argv[2];
+const output = process.argv[3] ?? "assets";
 
 try {
+  if (!input) throw new Error("indica il percorso di EggHunt.exe: npm run extract -- <exe> [cartella]");
   const exe = readFileSync(input);
   if (sha256(exe) !== ORIGINAL_SHA256) throw new Error(`${input} non è la versione prevista (SHA-256 diverso)`);
   const { movie, files } = extractSwf(swfFromProjector(exe));

@@ -1,6 +1,8 @@
-# Formato delle risorse estratte
+# Risorse estratte
 
-`npm run extract` scrive in `build/assets`:
+Le risorse del gioco sono già in `assets`: per sviluppare e giocare l'eseguibile originale non serve. Per rigenerarle, con una copia di `EggHunt.exe`: `npm run extract -- <percorso dell'exe>`.
+
+Contenuto di `assets`:
 
 - `movie.json`: elementi, timeline e script disassemblati. I tipi sono in `swf.ts`.
 - `images/<id>.jpg` e `images/<id>.alpha.png`: colore e canale alfa, senza ricompressione.
