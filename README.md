@@ -1,13 +1,288 @@
-# eggchase-recomp
+<div align="center">
 
-Ricompilazione di EGGchase (Egg Hunt), gioco per Windows a 32 bit.
+  <img src="docs/branding/banner.jpg" alt="EGGchase Recomp" width="100%" />
 
-## File originale
+  <p align="center">
+    <strong>A recompilation of the classic Flash 5 egg-catching game <em>EGGchase</em> for the browser and Windows. No Flash Player, no emulator: just TypeScript.</strong>
+  </p>
 
-L'eseguibile del gioco non è incluso nella repo. Copia la tua versione in `original/EggHunt.exe`.
+  <p align="center">
+    <a href="#-roadmap"><img src="https://img.shields.io/badge/🥚_Status-in_development-F97316?style=for-the-badge" alt="Status: in development" /></a>
+    <a href="#-roadmap"><img src="https://img.shields.io/badge/🗺️_Phases-1_of_7_done-0EA5E9?style=for-the-badge" alt="1 of 7 phases done" /></a>
+  </p>
 
-| File | Dimensione | SHA-256 |
-| --- | --- | --- |
-| `EggHunt.exe` | 780138 byte | `5edcfb179713cdf449127f80aa233b077cb95caa5893f7b78b072f2c5c7816d3` |
+  <p align="center">
+    <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/PixiJS-E72264?style=for-the-badge" alt="PixiJS" />
+    <img src="https://img.shields.io/badge/Tauri-24C8DB?style=for-the-badge&logo=tauri&logoColor=white" alt="Tauri" />
+    <img src="https://img.shields.io/badge/Targets-Web_%2B_Windows-2563EB?style=for-the-badge" alt="Targets: web and Windows" />
+    <a href="#-licensing"><img src="https://img.shields.io/badge/project-Unofficial%20Fan%20Recomp-DB2777?style=for-the-badge" alt="Unofficial fan recompilation" /></a>
+  </p>
 
-Per verificarlo: `sha256sum original/EggHunt.exe`
+  <p align="center">
+    <a href="#-the-game">The Game</a> •
+    <a href="#-planned-features">Features</a> •
+    <a href="#-architecture">Architecture</a> •
+    <a href="#-tech-stack">Tech Stack</a> •
+    <a href="#-getting-started">Getting Started</a> •
+    <a href="#-controls">Controls</a> •
+    <a href="#-roadmap">Roadmap</a>
+  </p>
+
+</div>
+
+---
+
+## 📖 About the Project
+
+**EGGchase Recomp** brings a small Flash 5 game from 2001 back to life on modern machines. Five hens sit on a wire, and you catch what they lay in a basket before the minute runs out.
+
+- 🐔 **Original title**: *eierjagd* ("egg hunt" in German), v1.3b, by Frank Lamozik/LDSign. It also circulates as *Egg Hunt* (`EggHunt.exe`).
+- 📦 **What the executable really is**: a generic Macromedia Flash Player 5.0 r30 with the whole game attached as an SWF version 5 movie.
+
+That is why the x86 code is not what gets recompiled: it is the same player any Flash game shipped with. The game's ActionScript bytecode and timeline are translated to TypeScript instead, with a single codebase for the browser and for a Windows program.
+
+> 🚧 **Work in progress.** There is no playable build yet. Sections marked as *planned* describe where the project is going, and the [roadmap](#-roadmap) shows where it is.
+
+---
+
+## 📑 Table of Contents
+
+- [About the Project](#-about-the-project)
+- [The Game](#-the-game)
+- [Planned Features](#-planned-features)
+- [Architecture](#-architecture)
+- [Tech Stack](#-tech-stack)
+- [Getting Started](#-getting-started)
+- [Scripts](#-scripts)
+- [Controls](#-controls)
+- [Project Structure](#-project-structure)
+- [Roadmap](#-roadmap)
+- [Contributing](#-contributing)
+- [Licensing](#-licensing)
+- [Maintainers](#-maintainers)
+- [Acknowledgements](#-acknowledgements)
+
+---
+
+## 🥚 The Game
+
+One object falls at a time, taking about 20 frames (0.8 seconds) to reach the grass. A match lasts about 60 seconds, and the timer turns red for the last 10.
+
+| Object | Chance | Caught | Missed |
+| :--- | :---: | :---: | :--- |
+| 🥚 **Normal egg** | 60% | **+1** | Broken egg on the grass |
+| 💩 **Dropping** | 20% | **−10** | No penalty, just a stain |
+| 🥈 **Silver egg** | 15% | **+5** | Broken egg on the grass |
+| 🥇 **Golden egg** | 5% | **+10** | Broken egg on the grass |
+
+<details>
+<summary>🔍 <strong>Deep dive: original quirks the recomp has to reproduce</strong></summary>
+
+- **Uneven hens**: the two outer hens lay 25% of the time each, the three in the middle about 17% each.
+- **Asymmetric catch window**: a catch counts when the mouse is between 32 pixels to the left and 18 to the right of the object.
+- **Frame-jump trick**: the catch is only evaluated because a second jump to the same frame lets the timeline advance.
+- **Wrong indicator**: the +5, +10 and −10 animations change the +1 indicator by mistake.
+
+</details>
+
+---
+
+## ✨ Planned Features
+
+### 🎯 1. Faithful Gameplay
+- 🎞️ **Original timing**: game logic at 25 frames per second on the original 800×600 stage.
+- 🧮 **Same rules**: odds, scoring, catch window and known quirks taken from the original scripts.
+- 🔬 **Checked against the original**: scores and counters compared with matches recorded from the original movie.
+
+### 🖥️ 2. Web and Windows from One Codebase
+- 🌐 **Browser version** for Chrome and Firefox.
+- 🪟 **Windows program** packaged with Tauri.
+
+### 🏆 3. Complete and Offline
+- 💾 **Local high scores**: the original sends name and score over HTTP to an external site, the recomp does not.
+- 🔁 **Optional extras**: play again without restarting, Italian translation, touch controls and high resolution, each of which can be turned off.
+
+---
+
+## 🏗️ Architecture
+
+```text
+┌────────────────────────┐   ┌────────────────────────┐   ┌────────────────────────┐
+│   ORIGINAL GAME        │   │   EXTRACTION           │   │   RECOMP (planned)     │
+│ original/EggHunt.exe   │──►│ SHA-256 check          │──►│ Game logic, 25 fps     │
+│ Flash Player 5 + SWF 5 │   │ Images · sounds        │   │ PixiJS renderer        │
+│ (supplied by you)      │   │ Shapes · timeline      │   │ Browser + Tauri app    │
+└────────────────────────┘   └────────────────────────┘   └────────────────────────┘
+```
+
+| Component | Technology | Role |
+| :--- | :--- | :--- |
+| **Extraction** | TypeScript ([`src/extract/`](src/extract)) | Reads the SWF inside `EggHunt.exe` and generates images, sounds, shapes, timeline and disassembled scripts locally |
+| **Game logic** | TypeScript *(planned)* | Rules, score and timeline, independent of graphics and with reproducible random numbers |
+| **Renderer** | [PixiJS](https://github.com/pixijs/pixijs) *(planned)* | Draws hens, eggs, basket and score bar |
+| **Windows program** | [Tauri](https://tauri.app/) *(planned)* | Packages the web version using WebView2 |
+| **Reference** | [Ruffle](https://github.com/ruffle-rs/ruffle) | Runs the original movie for comparison only; it is not part of the recomp |
+
+<details>
+<summary>🔍 <strong>Deep dive: inside <code>EggHunt.exe</code></strong></summary>
+
+| Part | Offset | Size | Content |
+| :--- | ---: | ---: | :--- |
+| Flash Player 5.0 r30 | 0 | 376,832 bytes | Generic x86 player |
+| SWF version 5 movie | 376,832 | 403,298 bytes | Scripts, graphics, sounds and animations |
+| Trailer | 780,130 | 8 bytes | Signature and movie length |
+
+The movie has 107 main frames, 25 animated clips, 46 script blocks (about 400 lines), 17 images and 9 hen sounds in MP3.
+
+</details>
+
+---
+
+## 🛠️ Tech Stack
+
+<div align="center">
+
+### Runtime & Packaging
+<p align="center">
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" /></a>
+  <a href="https://pixijs.com/"><img src="https://img.shields.io/badge/PixiJS-E72264?style=for-the-badge" alt="PixiJS" /></a>
+  <a href="https://tauri.app/"><img src="https://img.shields.io/badge/Tauri-24C8DB?style=for-the-badge&logo=tauri&logoColor=white" alt="Tauri" /></a>
+</p>
+
+### Analysis & Reference
+<p align="center">
+  <a href="https://github.com/jindrapetrik/jpexs-decompiler"><img src="https://img.shields.io/badge/JPEXS_Decompiler-CC0000?style=for-the-badge" alt="JPEXS Free Flash Decompiler" /></a>
+  <a href="https://ruffle.rs/"><img src="https://img.shields.io/badge/Ruffle-FFAD33?style=for-the-badge" alt="Ruffle" /></a>
+</p>
+
+</div>
+
+---
+
+## 🚀 Getting Started
+
+There is nothing to play yet, but you can already extract the resources from the original game.
+
+### Prerequisites
+- **Node.js** v22.18+ and **npm**
+- Your own copy of the original **`EggHunt.exe`**. It is not included in this repository.
+
+### Step by Step
+
+1. **Clone the repository**:
+   ```bash
+   git clone https://github.com/AlessandroBerrone/eggchase-recomp.git
+   cd eggchase-recomp
+   ```
+
+2. **Add the original game** as `original/EggHunt.exe`. The `original/` folder is ignored by Git.
+
+3. **Install dependencies**:
+   ```bash
+   npm install
+   ```
+
+4. **Extract the resources**:
+   ```bash
+   npm run extract
+   ```
+   The script checks the SHA-256 of the executable, then writes `movie.json`, `images/` and `sounds/` to `build/assets`, which is also ignored by Git. The format is described in [`src/extract/README.md`](src/extract/README.md) (in Italian).
+
+This is the version the script expects:
+
+| File | Size | SHA-256 |
+| :--- | ---: | :--- |
+| `EggHunt.exe` | 780,138 bytes | `5edcfb179713cdf449127f80aa233b077cb95caa5893f7b78b072f2c5c7816d3` |
+
+---
+
+## 💻 Scripts
+
+| Command | Description |
+| :--- | :--- |
+| `npm run extract` | Extracts the resources from `original/EggHunt.exe` into `build/assets`. |
+| `npm run extract -- <exe> <folder>` | Same, with a different executable path and output folder. |
+| `npm run typecheck` | Full TypeScript type-check. |
+| `npm test` | Runs the tests. The one on the original game is skipped if the executable is missing. |
+
+---
+
+## 🎮 Controls
+
+| Action | 🖱️ Mouse | 📱 Touch |
+| :--- | :--- | :--- |
+| **Move the basket** | Move left and right | *Planned, optional* |
+| **Start a match** | Click **START** | *Planned, optional* |
+
+---
+
+## 📁 Project Structure
+
+```text
+eggchase-recomp/
+├── docs/branding/     # Banner used in this README
+├── original/          # Your copy of EggHunt.exe (not in Git)
+├── build/assets/      # Extracted resources (generated, not in Git)
+├── src/extract/       # Resource extractor
+├── test/              # Tests
+├── package.json
+└── tsconfig.json
+```
+
+---
+
+## 🗺️ Roadmap
+
+Each phase is a pull request and closes only when its check passes.
+
+- [x] Analysis of the executable and recompilation plan.
+- [x] **1. Extraction**: images, sounds, shapes and timeline generated from the executable.
+- [ ] **2. Reference**: recorded matches of the original, with screenshots, scores and timings.
+- [ ] **3. Logic**: rules, score and timeline at 25 fps, without graphics.
+- [ ] **4. Graphics and sound**: title screen, countdown, hens, basket, score bar and hen sounds.
+- [ ] **5. Complete game**: end of match, local high scores, full screen and cursor option.
+- [ ] **6. Distribution**: web version and Windows program.
+- [ ] **7. Optional extras**: play again, Italian translation, touch controls and high resolution.
+
+---
+
+## 🤝 Contributing
+
+The repository is currently private. To propose a change:
+
+1. Create a branch from `main`:
+   ```bash
+   git checkout -b fix/my-change
+   ```
+2. Never commit the original game or anything extracted from it.
+3. Check that everything passes:
+   ```bash
+   npm run typecheck && npm test
+   ```
+4. Open a **Pull Request** describing the context and what changed.
+
+---
+
+## 📄 Licensing
+
+No `LICENSE` file is currently included at the repository root. **EGGchase Recomp** is an **unofficial** fan project. The original game, its graphics and its sounds remain the intellectual property of their respective copyright holders, and are not distributed here. The banner was drawn for this project and contains no original artwork.
+
+---
+
+## 👥 Maintainers
+
+- **Maintainer**: Alessandro Berrone ([@AlessandroBerrone](https://github.com/AlessandroBerrone))
+
+---
+
+## 🙏 Acknowledgements
+
+- To **Frank Lamozik/LDSign**, author of the original game.
+- To the [**JPEXS Free Flash Decompiler**](https://github.com/jindrapetrik/jpexs-decompiler) and [**Ruffle**](https://github.com/ruffle-rs/ruffle) projects, which make it possible to study and run Flash movies today.
+
+---
+
+<div align="center">
+  <sub>Made with ❤️ by <a href="https://github.com/AlessandroBerrone">Alessandro Berrone</a> to keep a little piece of Flash history hatching 🐣</sub>
+</div>
