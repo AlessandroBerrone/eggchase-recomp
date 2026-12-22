@@ -3,19 +3,19 @@
   <img src="docs/branding/banner.jpg" alt="EGGchase Recomp" width="100%" />
 
   <p align="center">
-    <strong>A recompilation of the classic Flash 5 egg-catching game <em>EGGchase</em> for the browser and Windows. No Flash Player, no emulator: just TypeScript.</strong>
+    <strong>A recompilation of the classic Flash 5 egg-catching game <em>EGGchase</em> for the browser. No Flash Player, no emulator: just TypeScript.</strong>
   </p>
 
   <p align="center">
+    <a href="https://alessandroberrone.github.io/eggchase-recomp/"><img src="https://img.shields.io/badge/▶_Play_now-in_your_browser-F97316?style=for-the-badge" alt="Play now in your browser" /></a>
     <a href="#-roadmap"><img src="https://img.shields.io/badge/🥚_Status-in_development-F97316?style=for-the-badge" alt="Status: in development" /></a>
-    <a href="#-roadmap"><img src="https://img.shields.io/badge/🗺️_Phases-5_of_7_done-0EA5E9?style=for-the-badge" alt="5 of 7 phases done" /></a>
+    <a href="#-roadmap"><img src="https://img.shields.io/badge/🗺️_Phases-6_of_7_done-0EA5E9?style=for-the-badge" alt="6 of 7 phases done" /></a>
   </p>
 
   <p align="center">
     <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
     <img src="https://img.shields.io/badge/Canvas_2D-E72264?style=for-the-badge" alt="Canvas 2D" />
-    <img src="https://img.shields.io/badge/Tauri-24C8DB?style=for-the-badge&logo=tauri&logoColor=white" alt="Tauri" />
-    <img src="https://img.shields.io/badge/Targets-Web_%2B_Windows-2563EB?style=for-the-badge" alt="Targets: web and Windows" />
+    <img src="https://img.shields.io/badge/Plays_in-your_browser-2563EB?style=for-the-badge" alt="Plays in your browser" />
     <a href="#-licensing"><img src="https://img.shields.io/badge/project-Unofficial%20Fan%20Recomp-DB2777?style=for-the-badge" alt="Unofficial fan recompilation" /></a>
   </p>
 
@@ -40,9 +40,9 @@
 - 🐔 **Original title**: *eierjagd* ("egg hunt" in German), v1.3b, by Frank Lamozik/LDSign. It also circulates as *Egg Hunt* (`EggHunt.exe`).
 - 📦 **What the executable really is**: a generic Macromedia Flash Player 5.0 r30 with the whole game attached as an SWF version 5 movie.
 
-That is why the x86 code is not what gets recompiled: it is the same player any Flash game shipped with. The game's ActionScript bytecode and timeline are translated to TypeScript instead, with a single codebase for the browser and for a Windows program.
+That is why the x86 code is not what gets recompiled: it is the same player any Flash game shipped with. The game's ActionScript bytecode and timeline are translated to TypeScript instead, so the game runs in any modern browser, on computers, phones and tablets.
 
-> 🚧 **Work in progress.** The game is complete and can be played in the browser from the source code; the published web version and the Windows program are still missing. Sections marked as *planned* describe where the project is going, and the [roadmap](#-roadmap) shows where it is.
+> 🚧 **Work in progress.** The game is complete: **[play it in your browser](https://alessandroberrone.github.io/eggchase-recomp/)**, with nothing to install. Sections marked as *planned* describe where the project is going, and the [roadmap](#-roadmap) shows where it is.
 
 ---
 
@@ -129,13 +129,14 @@ These show the **original game** running in Ruffle, used as the reference for th
 - 🧮 **Same rules**: odds, scoring, catch window and known quirks taken from the original scripts.
 - 🔬 **Checked against the original**: scores and counters compared with matches recorded from the original movie.
 
-### 🖥️ 2. Web and Windows from One Codebase
-- 🌐 **Browser version** for Chrome and Firefox.
-- 🪟 **Windows program** packaged with Tauri.
+### 🌐 2. Plays in the Browser
+- 🖱️ **Mouse or touch**: move the mouse, or drag a finger anywhere on the screen.
+- 📱 **Installable**: can be added to the home screen and opens full screen.
+- ✈️ **Works offline** after the first visit.
 
 ### 🏆 3. Complete and Offline
 - 💾 **Local high scores**: the original sends name and score over HTTP to an external site, the recomp keeps the ten best on your computer.
-- 🔁 **Optional extras**: play again without restarting, Italian translation, touch controls and high resolution, each of which can be turned off.
+- 🔁 **Optional extras**: play again without restarting, Italian translation and high resolution, each of which can be turned off.
 
 ---
 
@@ -146,7 +147,7 @@ These show the **original game** running in Ruffle, used as the reference for th
 │   ORIGINAL GAME        │   │   EXTRACTION           │   │   RECOMP               │
 │ EggHunt.exe            │──►│ npm run extract        │──►│ Game logic, 25 fps     │
 │ Flash Player 5 + SWF 5 │   │ Images · sounds        │   │ Canvas 2D renderer     │
-│ (not needed to build)  │   │ Shapes · timeline      │   │ Browser (Tauri later)  │
+│ (not needed to build)  │   │ Shapes · timeline      │   │ Installable web app    │
 └────────────────────────┘   └────────────────────────┘   └────────────────────────┘
 ```
 
@@ -155,7 +156,7 @@ These show the **original game** running in Ruffle, used as the reference for th
 | **Extraction** | TypeScript ([`src/extract/`](src/extract)) | Reads the SWF inside `EggHunt.exe` and generates images, sounds, shapes, timeline and disassembled scripts in [`assets/`](assets) |
 | **Game logic** | TypeScript ([`src/game/`](src/game)) | Rules, score and timeline, independent of graphics and with reproducible random numbers |
 | **Renderer** | Canvas 2D ([`src/render/`](src/render)) | Draws the original shapes, images and text, with no runtime dependencies |
-| **Windows program** | [Tauri](https://tauri.app/) *(planned)* | Packages the web version using WebView2 |
+| **Offline play** | Service worker ([`src/pwa/`](src/pwa)) | Stores the whole game on the first visit and makes it installable |
 | **Reference** | [Ruffle](https://github.com/ruffle-rs/ruffle) | Runs the original movie for comparison only; it is not part of the recomp |
 
 <details>
@@ -181,7 +182,6 @@ The movie has 107 main frames, 25 animated clips, 46 script blocks (about 400 li
 <p align="center">
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" /></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API"><img src="https://img.shields.io/badge/Canvas_2D-E72264?style=for-the-badge" alt="Canvas 2D" /></a>
-  <a href="https://tauri.app/"><img src="https://img.shields.io/badge/Tauri-24C8DB?style=for-the-badge&logo=tauri&logoColor=white" alt="Tauri" /></a>
 </p>
 
 ### Analysis & Reference
@@ -262,11 +262,11 @@ The format is described in [`src/extract/README.md`](src/extract/README.md) (in 
 
 | Action | 🖱️ Mouse | 📱 Touch |
 | :--- | :--- | :--- |
-| **Move the basket** | Move left and right | *Planned, optional* |
-| **Start a match** | Click **START** | *Planned, optional* |
+| **Move the basket** | Move left and right | Drag a finger left and right |
+| **Start a match** | Click **START** | Tap **START** |
 | **Hide the pointer while playing** | Untick *Mauszeiger im Spiel anzeigen?* | n/a |
-| **Full screen** | Click the corner button or press **F** | *Planned, optional* |
-| **Play again** | Click **Fenster schliessen** on the last screen, or reload the page | *Planned, optional* |
+| **Full screen** | Click the corner button or press **F** | Tap the corner button, where the browser allows it |
+| **Play again** | Click **Fenster schliessen** on the last screen, or reload the page | Tap **Fenster schliessen** |
 
 ---
 
@@ -274,12 +274,14 @@ The format is described in [`src/extract/README.md`](src/extract/README.md) (in 
 
 ```text
 eggchase-recomp/
+├── .github/workflows/ # Checks and automatic publishing
 ├── assets/            # Extracted resources: movie.json, images/, sounds/
 ├── docs/              # Banner and screenshots used in this README
 ├── src/extract/       # Resource extractor
 ├── src/game/          # Game rules and high scores, without graphics
 ├── src/render/        # Canvas 2D renderer
 ├── src/ui/            # End screen form, high scores and page style
+├── src/pwa/           # Icon, app manifest and offline support
 ├── src/audio.ts       # Hen sounds
 ├── src/main.ts        # Browser entry point
 ├── test/              # Tests and recorded matches of the original
@@ -303,14 +305,14 @@ Each phase is a pull request and closes only when its check passes.
 - [x] **3. Logic**: rules, score and timeline at 25 fps, without graphics.
 - [x] **4. Graphics and sound**: title screen, countdown, hens, basket, score bar and hen sounds.
 - [x] **5. Complete game**: end of match, local high scores, full screen and cursor option.
-- [ ] **6. Distribution**: web version playable from a link and Windows program.
-- [ ] **7. Optional extras**: play again, Italian translation, touch controls and high resolution.
+- [x] **6. Web version**: playable from a link with mouse or touch, installable and offline.
+- [ ] **7. Optional extras**: play again, Italian translation and high resolution.
 
 ---
 
 ## 🤝 Contributing
 
-The repository is currently private. To propose a change:
+To propose a change:
 
 1. Create a branch from `main`:
    ```bash
@@ -327,7 +329,7 @@ The repository is currently private. To propose a change:
 
 ## 📄 Licensing
 
-No `LICENSE` file is currently included at the repository root. **EGGchase Recomp** is an **unofficial** fan project. The original game, its graphics and its sounds remain the intellectual property of their respective copyright holders. The resources under [`assets/`](assets) and the screenshots come from the original game and are kept in this private repository for personal use. The banner was drawn for this project and contains no original artwork.
+No `LICENSE` file is currently included at the repository root. **EGGchase Recomp** is an **unofficial** fan project. The original game, its graphics and its sounds remain the intellectual property of their respective copyright holders. The resources under [`assets/`](assets) and the screenshots come from the original game and are kept here to preserve the game. The game's own end screen allows free copying for private use, and asks for an agreement with LDSign for links and downloads from other sites. The banner was drawn for this project and contains no original artwork.
 
 ---
 

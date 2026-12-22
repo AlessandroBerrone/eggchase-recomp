@@ -13,6 +13,8 @@ const HEIGHT = 600;
 /** Dopo una pausa lunga, per esempio una scheda nascosta, il gioco riprende da dov'era. */
 const MAX_LAG_MS = 250;
 
+const FILLS_SCREEN = window.matchMedia("(display-mode: fullscreen), (display-mode: standalone), (pointer: coarse)");
+
 const canvas = document.querySelector("canvas")!;
 const fullscreenButton = document.querySelector<HTMLButtonElement>("#fullscreen")!;
 const context = canvas.getContext("2d")!;
@@ -56,8 +58,9 @@ function start(renderer: Renderer, newSounds: () => HenSounds): void {
   };
   const layout = () => {
     const fit = Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT);
-    // In finestra il gioco resta a grandezza naturale; a schermo intero riempie lo schermo.
-    document.documentElement.style.setProperty("--scale", String(document.fullscreenElement ? fit : Math.min(1, fit)));
+    // In finestra il gioco resta a grandezza naturale; a schermo intero, installato o al tocco riempie lo schermo.
+    const fill = document.fullscreenElement !== null || FILLS_SCREEN.matches;
+    document.documentElement.style.setProperty("--scale", String(fill ? fit : Math.min(1, fit)));
     dirty = true;
   };
 
@@ -176,4 +179,8 @@ try {
   const message = document.createElement("p");
   message.textContent = "Il gioco non si è caricato. Ricarica la pagina per riprovare.";
   document.querySelector("#stage")!.replaceWith(message);
+}
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch((error) => console.error("Gioco senza rete non disponibile", error));
 }
