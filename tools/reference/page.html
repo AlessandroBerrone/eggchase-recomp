@@ -1,0 +1,121 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>body { margin: 0 } ruffle-player { width: 800px; height: 600px }</style>
+<script>
+  // Orologio e numeri casuali controllati: ogni chiamata a step() vale un fotogramma, 40 ms.
+  let now = 1000;
+  let callbacks = new Map();
+  let nextId = 1;
+  performance.now = () => now;
+  Date = class extends Date {
+    constructor(...args) {
+      if (args.length) super(...args);
+      else super(Date.now());
+    }
+    static now() {
+      return Date.UTC(2001, 3, 15) + now;
+    }
+  };
+  window.requestAnimationFrame = (f) => (callbacks.set(nextId, f), nextId++);
+  window.cancelAnimationFrame = (id) => callbacks.delete(id);
+  let seed = Number(new URLSearchParams(location.search).get("seed"));
+  crypto.getRandomValues = (array) => {
+    const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
+    for (let i = 0; i < bytes.length; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      bytes[i] = seed >>> 24;
+    }
+    return array;
+  };
+  // Disegnare serve solo per le schermate: saltarlo negli altri tick accorcia molto la registrazione.
+  let drawing = false;
+  for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced", "clear", "clearBufferfv", "clearBufferfi", "clearBufferiv", "blitFramebuffer"]) {
+    const original = WebGL2RenderingContext.prototype[name];
+    WebGL2RenderingContext.prototype[name] = function (...args) {
+      if (drawing) original.apply(this, args);
+    };
+  }
+  window.RufflePlayer = {
+    config: {
+      autoplay: "on", unmuteOverlay: "hidden", splashScreen: false, letterbox: "off",
+      allowNetworking: "none", openUrlMode: "deny", logLevel: "error",
+    },
+  };
+</script>
+<script src="/ruffle/ruffle.js"></script>
+<script>
+  let traces = [];
+  let target;
+  const step = () => {
+    now += 40;
+    const due = callbacks;
+    callbacks = new Map();
+    for (const f of due.values()) f(now);
+    const seen = traces;
+    traces = [];
+    return seen;
+  };
+  const pointer = (type, x, y) =>
+    target.dispatchEvent(new PointerEvent(type, {
+      clientX: x, clientY: y, button: type === "pointermove" ? -1 : 0, buttons: type === "pointerdown" ? 1 : 0,
+      pointerId: 1, pointerType: "mouse", isPrimary: true, bubbles: true, composed: true, cancelable: true,
+    }));
+
+  async function boot() {
+    const player = RufflePlayer.newest().createPlayer();
+    document.body.append(player);
+    const api = player.ruffle();
+    await api.load("/game.swf");
+    while (api.readyState < 2) await new Promise((r) => setTimeout(r, 5));
+    api.traceObserver = (message) => traces.push(message);
+    player.shadowRoot.getElementById("hardware-acceleration-modal")?.remove();
+    target = player.shadowRoot.querySelector("canvas");
+    for (let i = 0; i < 25; i++) step();
+  }
+
+  /** Preme START, dopo aver disegnato la schermata iniziale. */
+  function start() {
+    pointer("pointermove", 453, 381);
+    step();
+    pointer("pointerdown", 453, 381);
+    step();
+    pointer("pointerup", 453, 381);
+  }
+
+  /**
+   * Avanza fino a `until` o alla fine della partita. Il tick 0 è il clic su START.
+   * plan[i] descrive l'oggetto i: [scarto dal suo x, ritardo in tick]; prima del ritardo il cesto sta lontano.
+   */
+  let tick = 0, count = 0, pending = null, ended = false;
+  const log = [];
+  function run(plan, until, shot) {
+    const move = (x) => {
+      pointer("pointermove", x, 450);
+      log.push([tick, "move", x]);
+    };
+    while (!ended && tick < until) {
+      tick++;
+      drawing = shot && tick === until;
+      for (const message of step()) {
+        const [event, ...values] = message.split("|");
+        log.push([tick, event, ...values]);
+        if (event === "end") ended = true;
+        if (event !== "spawn") continue;
+        const x = Number(values[1]);
+        const [offset, delay] = plan[count++ % plan.length];
+        pending = { at: tick + delay, x: x + offset };
+        if (delay > 0) move(x > 400 ? x - 250 : x + 250);
+      }
+      if (pending?.at === tick) {
+        move(pending.x);
+        pending = null;
+      }
+    }
+    return ended;
+  }
+  /** Un tick in più, per ritrarre le schermate ferme, iniziale e finale. */
+  function draw() {
+    drawing = true;
+    step();
+  }
+</script>

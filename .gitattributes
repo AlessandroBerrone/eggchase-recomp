@@ -1,3 +1,5 @@
 assets/images/* binary
 assets/sounds/* binary
 assets/movie.json text eol=lf linguist-generated
+test/reference/*.json text eol=lf linguist-generated
+test/reference/*.jpg binary
