@@ -159,11 +159,14 @@ export class Renderer {
       } else if (fill?.type === "bitmap") {
         const bitmap = this.library.bitmaps.get(fill.bitmap);
         if (!bitmap) throw new Error(`Immagine ${fill.bitmap} inesistente`);
-        const pattern = context.createPattern(bitmap, "repeat")!;
+        // drawImage, non un motivo ripetuto: ingrandito, quello porta una riga del bordo opposto sul bordo dell'immagine.
+        context.save();
+        context.clip(path, "evenodd");
         // Il cesto cade a metà esatta fra due pixel: un soffio verso destra sceglie lo stesso pixel dell'originale.
-        pattern.setTransform(new DOMMatrix([1, 0, 0, 1, 0.1, 0]).multiply(new DOMMatrix(fill.matrix)));
-        context.fillStyle = pattern;
-        context.fill(path, "evenodd");
+        context.translate(0.1, 0);
+        context.transform(...fill.matrix);
+        context.drawImage(bitmap, 0, 0);
+        context.restore();
       } else if (fill) {
         // Flash definisce le sfumature in un quadrato di lato 32768, poi lo deforma.
         context.save();
