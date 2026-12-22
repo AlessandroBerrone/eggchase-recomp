@@ -50,6 +50,7 @@ That is why the x86 code is not what gets recompiled: it is the same player any 
 
 - [About the Project](#-about-the-project)
 - [The Game](#-the-game)
+- [Screenshots](#-screenshots)
 - [Planned Features](#-planned-features)
 - [Architecture](#-architecture)
 - [Tech Stack](#-tech-stack)
@@ -88,6 +89,39 @@ One object falls at a time, taking about 20 frames (0.8 seconds) to reach the gr
 
 ---
 
+## 📸 Screenshots
+
+These show the **original game** running in Ruffle, used as the reference for the recomp.
+
+<div align="center">
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/original-1.jpg" alt="Five hens on a wire while an egg falls towards the grass" />
+      <br /><sub><strong>In game</strong>: five hens, one falling egg</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/original-2.jpg" alt="The basket with a +1 indicator after catching an egg" />
+      <br /><sub><strong>Catch</strong>: a normal egg is worth one point</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/original-3.jpg" alt="The timer in red with two seconds left" />
+      <br /><sub><strong>Last seconds</strong>: the timer turns red</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/original-4.jpg" alt="Game over screen with the name and comment form" />
+      <br /><sub><strong>Game over</strong>: name and comment form</sub>
+    </td>
+  </tr>
+</table>
+
+</div>
+
+---
+
 ## ✨ Planned Features
 
 ### 🎯 1. Faithful Gameplay
@@ -110,15 +144,15 @@ One object falls at a time, taking about 20 frames (0.8 seconds) to reach the gr
 ```text
 ┌────────────────────────┐   ┌────────────────────────┐   ┌────────────────────────┐
 │   ORIGINAL GAME        │   │   EXTRACTION           │   │   RECOMP (planned)     │
-│ original/EggHunt.exe   │──►│ SHA-256 check          │──►│ Game logic, 25 fps     │
+│ EggHunt.exe            │──►│ npm run extract        │──►│ Game logic, 25 fps     │
 │ Flash Player 5 + SWF 5 │   │ Images · sounds        │   │ PixiJS renderer        │
-│ (supplied by you)      │   │ Shapes · timeline      │   │ Browser + Tauri app    │
+│ (not needed to build)  │   │ Shapes · timeline      │   │ Browser + Tauri app    │
 └────────────────────────┘   └────────────────────────┘   └────────────────────────┘
 ```
 
 | Component | Technology | Role |
 | :--- | :--- | :--- |
-| **Extraction** | TypeScript ([`src/extract/`](src/extract)) | Reads the SWF inside `EggHunt.exe` and generates images, sounds, shapes, timeline and disassembled scripts locally |
+| **Extraction** | TypeScript ([`src/extract/`](src/extract)) | Reads the SWF inside `EggHunt.exe` and generates images, sounds, shapes, timeline and disassembled scripts in [`assets/`](assets) |
 | **Game logic** | TypeScript *(planned)* | Rules, score and timeline, independent of graphics and with reproducible random numbers |
 | **Renderer** | [PixiJS](https://github.com/pixijs/pixijs) *(planned)* | Draws hens, eggs, basket and score bar |
 | **Windows program** | [Tauri](https://tauri.app/) *(planned)* | Packages the web version using WebView2 |
@@ -162,11 +196,10 @@ The movie has 107 main frames, 25 animated clips, 46 script blocks (about 400 li
 
 ## 🚀 Getting Started
 
-There is nothing to play yet, but you can already extract the resources from the original game.
+There is nothing to play yet, but the extracted resources are already in the repository: you do not need the original game to work on the recomp.
 
 ### Prerequisites
 - **Node.js** v22.18+ and **npm**
-- Your own copy of the original **`EggHunt.exe`**. It is not included in this repository.
 
 ### Step by Step
 
@@ -176,24 +209,32 @@ There is nothing to play yet, but you can already extract the resources from the
    cd eggchase-recomp
    ```
 
-2. **Add the original game** as `original/EggHunt.exe`. The `original/` folder is ignored by Git.
-
-3. **Install dependencies**:
+2. **Install dependencies**:
    ```bash
    npm install
    ```
 
-4. **Extract the resources**:
+3. **Run the checks**:
    ```bash
-   npm run extract
+   npm run typecheck
+   npm test
    ```
-   The script checks the SHA-256 of the executable, then writes `movie.json`, `images/` and `sounds/` to `build/assets`, which is also ignored by Git. The format is described in [`src/extract/README.md`](src/extract/README.md) (in Italian).
 
-This is the version the script expects:
+### Re-Extracting Assets (Optional)
+
+Pre-extracted resources already live in [`assets/`](assets). To regenerate them, pass the path of the original executable:
+
+```bash
+npm run extract -- path/to/EggHunt.exe
+```
+
+The script accepts only this version of the file, checked by its SHA-256:
 
 | File | Size | SHA-256 |
 | :--- | ---: | :--- |
 | `EggHunt.exe` | 780,138 bytes | `5edcfb179713cdf449127f80aa233b077cb95caa5893f7b78b072f2c5c7816d3` |
+
+The format is described in [`src/extract/README.md`](src/extract/README.md) (in Italian).
 
 ---
 
@@ -201,10 +242,9 @@ This is the version the script expects:
 
 | Command | Description |
 | :--- | :--- |
-| `npm run extract` | Extracts the resources from `original/EggHunt.exe` into `build/assets`. |
-| `npm run extract -- <exe> <folder>` | Same, with a different executable path and output folder. |
 | `npm run typecheck` | Full TypeScript type-check. |
-| `npm test` | Runs the tests. The one on the original game is skipped if the executable is missing. |
+| `npm test` | Runs the tests. |
+| `npm run extract -- <path>` | *(Optional)* Regenerates `assets/` from the original `EggHunt.exe`. |
 
 ---
 
@@ -221,9 +261,8 @@ This is the version the script expects:
 
 ```text
 eggchase-recomp/
-├── docs/branding/     # Banner used in this README
-├── original/          # Your copy of EggHunt.exe (not in Git)
-├── build/assets/      # Extracted resources (generated, not in Git)
+├── assets/            # Extracted resources: movie.json, images/, sounds/
+├── docs/              # Banner and screenshots used in this README
 ├── src/extract/       # Resource extractor
 ├── test/              # Tests
 ├── package.json
@@ -255,7 +294,7 @@ The repository is currently private. To propose a change:
    ```bash
    git checkout -b fix/my-change
    ```
-2. Never commit the original game or anything extracted from it.
+2. Make your changes. The files in [`assets/`](assets) are generated: change the extractor, not the files.
 3. Check that everything passes:
    ```bash
    npm run typecheck && npm test
@@ -266,7 +305,7 @@ The repository is currently private. To propose a change:
 
 ## 📄 Licensing
 
-No `LICENSE` file is currently included at the repository root. **EGGchase Recomp** is an **unofficial** fan project. The original game, its graphics and its sounds remain the intellectual property of their respective copyright holders, and are not distributed here. The banner was drawn for this project and contains no original artwork.
+No `LICENSE` file is currently included at the repository root. **EGGchase Recomp** is an **unofficial** fan project. The original game, its graphics and its sounds remain the intellectual property of their respective copyright holders. The resources under [`assets/`](assets) and the screenshots come from the original game and are kept in this private repository for personal use. The banner was drawn for this project and contains no original artwork.
 
 ---
 
