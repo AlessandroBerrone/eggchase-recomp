@@ -1,5 +1,6 @@
 import type { ColorTransform, Matrix, Rect, Rgba } from "../extract/reader.ts";
 import type { Character, Frame, Place } from "../extract/swf.ts";
+import { ENGLISH, type Line, type Translation } from "./english.ts";
 import type { Library } from "./library.ts";
 import type { ClipState, Stage } from "./stage.ts";
 
@@ -7,6 +8,8 @@ const TWIPS = 20;
 const EM = 1024;
 /** Margine interno dei campi di testo di Flash: 2 pixel. */
 const GUTTER = 40;
+/** Arial normale, l'unico font completo dell'originale. */
+const TEXT_FONT = 19;
 
 type Placed = Omit<Place, "op" | "move"> & { character: number };
 type Context = CanvasRenderingContext2D;
@@ -166,6 +169,12 @@ export class Renderer {
     }
     const color = state.color ?? inherited;
     const character = this.character(id);
+    const translation = stage.english ? ENGLISH[id] : undefined;
+    if (translation) {
+      this.drawTranslation(context, character, translation);
+      context.restore();
+      return;
+    }
     switch (character.type) {
       case "shape": this.drawShape(context, character); break;
       case "text": this.drawText(context, character); break;
@@ -235,6 +244,39 @@ export class Renderer {
     context.scale(height / EM, height / EM);
     context.fill(this.path(d), "evenodd");
     context.restore();
+  }
+
+  private drawTranslation(context: Context, original: Character, { keep, lines, underline }: Translation): void {
+    if (keep && original.type === "shape") this.drawShape(context, { ...original, paths: keep.map((i) => original.paths[i]!) });
+    let width = 0;
+    for (const line of lines) width = line.bold ? this.drawBoldLine(context, line) : this.drawLine(context, line);
+    if (!underline) return;
+    context.fillStyle = css(underline.color);
+    context.fillRect(-width / 2, underline.y, width, TWIPS);
+  }
+
+  /** Scrive con il font dell'originale. */
+  private drawLine(context: Context, { text, x, y, size, align, color }: Line): number {
+    const { glyphs } = this.font(TEXT_FONT);
+    const line = [...text].map((char) => glyphs.find((glyph) => glyph.char === char)!);
+    const scale = size / EM;
+    const width = line.reduce((sum, { advance = 0 }) => sum + advance * scale, 0);
+    let at = align === "left" ? x : align === "right" ? x - width : x - width / 2;
+    context.fillStyle = css(color);
+    for (const { d, advance = 0 } of line) {
+      this.drawGlyph(context, d, at, y, size);
+      at += advance * scale;
+    }
+    return width;
+  }
+
+  /** Il grassetto dell'originale contiene solo le lettere dei suoi testi: qui serve quello del sistema. */
+  private drawBoldLine(context: Context, { text, x, y, size, align, color }: Line): number {
+    context.font = `bold ${size}px Arial, Helvetica, sans-serif`;
+    context.textAlign = align;
+    context.fillStyle = css(color);
+    context.fillText(text, x, y);
+    return context.measureText(text).width;
   }
 
   private drawText(context: Context, text: Extract<Character, { type: "text" }>): void {

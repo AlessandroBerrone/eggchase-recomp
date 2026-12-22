@@ -28,7 +28,9 @@ body > p { color: #fff; font: 16px sans-serif; }
 #highscores tr > :nth-child(4) { width: 64px; text-align: right; }
 #highscores tr > :nth-child(5) { width: 92px; text-align: right; }
 #highscores [aria-current] { color: #fc0; font-weight: bold; }
-#next { position: absolute; bottom: 22px; left: 50%; translate: -50%; border: 0; padding: 4px; background: none; color: #fff; font: bold 20px Arial, Helvetica, sans-serif; cursor: pointer; }
-#next span { color: #ffa800; }
+#actions { position: absolute; inset: auto 0 22px; display: flex; justify-content: center; gap: 48px; }
+#actions button { border: 0; padding: 4px; background: none; color: #fff; font: bold 20px Arial, Helvetica, sans-serif; cursor: pointer; }
+#actions span { color: #ffa800; }
 
-#fullscreen { position: fixed; right: 8px; bottom: 8px; border: 0; padding: 8px; background: rgb(0 0 0 / 0.5); color: #fff; line-height: 0; cursor: pointer; }
+#tools { position: fixed; right: 8px; bottom: 8px; display: flex; gap: 8px; }
+#tools button { min-width: 40px; height: 40px; border: 0; padding: 8px; background: rgb(0 0 0 / 0.5); color: #fff; font: bold 16px/24px Arial, Helvetica, sans-serif; cursor: pointer; }

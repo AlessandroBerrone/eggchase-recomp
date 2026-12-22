@@ -8,8 +8,8 @@
 
   <p align="center">
     <a href="https://alessandroberrone.github.io/eggchase-recomp/"><img src="https://img.shields.io/badge/▶_Play_now-in_your_browser-F97316?style=for-the-badge" alt="Play now in your browser" /></a>
-    <a href="#-roadmap"><img src="https://img.shields.io/badge/🥚_Status-in_development-F97316?style=for-the-badge" alt="Status: in development" /></a>
-    <a href="#-roadmap"><img src="https://img.shields.io/badge/🗺️_Phases-6_of_7_done-0EA5E9?style=for-the-badge" alt="6 of 7 phases done" /></a>
+    <a href="#-roadmap"><img src="https://img.shields.io/badge/🥚_Status-complete-16A34A?style=for-the-badge" alt="Status: complete" /></a>
+    <a href="#-roadmap"><img src="https://img.shields.io/badge/🗺️_Phases-7_of_7_done-0EA5E9?style=for-the-badge" alt="7 of 7 phases done" /></a>
   </p>
 
   <p align="center">
@@ -21,7 +21,7 @@
 
   <p align="center">
     <a href="#-the-game">The Game</a> •
-    <a href="#-planned-features">Features</a> •
+    <a href="#-features">Features</a> •
     <a href="#-architecture">Architecture</a> •
     <a href="#-tech-stack">Tech Stack</a> •
     <a href="#-getting-started">Getting Started</a> •
@@ -42,7 +42,7 @@
 
 That is why the x86 code is not what gets recompiled: it is the same player any Flash game shipped with. The game's ActionScript bytecode and timeline are translated to TypeScript instead, so the game runs in any modern browser, on computers, phones and tablets.
 
-> 🚧 **Work in progress.** The game is complete: **[play it in your browser](https://alessandroberrone.github.io/eggchase-recomp/)**, with nothing to install. Sections marked as *planned* describe where the project is going, and the [roadmap](#-roadmap) shows where it is.
+> 🥚 **Finished.** The game is complete: **[play it in your browser](https://alessandroberrone.github.io/eggchase-recomp/)**, with nothing to install. The [roadmap](#-roadmap) shows how it got here.
 
 ---
 
@@ -51,7 +51,7 @@ That is why the x86 code is not what gets recompiled: it is the same player any 
 - [About the Project](#-about-the-project)
 - [The Game](#-the-game)
 - [Screenshots](#-screenshots)
-- [Planned Features](#-planned-features)
+- [Features](#-features)
 - [Architecture](#-architecture)
 - [Tech Stack](#-tech-stack)
 - [Getting Started](#-getting-started)
@@ -122,7 +122,7 @@ These show the **original game** running in Ruffle, used as the reference for th
 
 ---
 
-## ✨ Planned Features
+## ✨ Features
 
 ### 🎯 1. Faithful Gameplay
 - 🎞️ **Original timing**: game logic at 25 frames per second on the original 800×600 stage.
@@ -136,7 +136,8 @@ These show the **original game** running in Ruffle, used as the reference for th
 
 ### 🏆 3. Complete and Offline
 - 💾 **Local high scores**: the original sends name and score over HTTP to an external site, the recomp keeps the ten best on your computer.
-- 🔁 **Optional extras**: play again without restarting, Italian translation and high resolution, each of which can be turned off.
+- 🔁 **Play again** straight from the high scores: the original had to be restarted.
+- 🌍 **English or German**: the game is translated into English, and the **DE** button brings back the original texts.
 
 ---
 
@@ -264,9 +265,10 @@ The format is described in [`src/extract/README.md`](src/extract/README.md) (in 
 | :--- | :--- | :--- |
 | **Move the basket** | Move left and right | Drag a finger left and right |
 | **Start a match** | Click **START** | Tap **START** |
-| **Hide the pointer while playing** | Untick *Mauszeiger im Spiel anzeigen?* | n/a |
+| **Hide the pointer while playing** | Untick *Show mouse pointer in game?* | n/a |
 | **Full screen** | Click the corner button or press **F** | Tap the corner button, where the browser allows it |
-| **Play again** | Click **Fenster schliessen** on the last screen, or reload the page | Tap **Fenster schliessen** |
+| **Play again** | Click **Play again** under the high scores | Tap **Play again** |
+| **Switch language** | Click **DE** or **EN** in the corner | Tap **DE** or **EN** |
 
 ---
 
@@ -306,7 +308,7 @@ Each phase is a pull request and closes only when its check passes.
 - [x] **4. Graphics and sound**: title screen, countdown, hens, basket, score bar and hen sounds.
 - [x] **5. Complete game**: end of match, local high scores, full screen and cursor option.
 - [x] **6. Web version**: playable from a link with mouse or touch, installable and offline.
-- [ ] **7. Optional extras**: play again, Italian translation and high resolution.
+- [x] **7. Extras**: play again button and English translation.
 
 ---
 

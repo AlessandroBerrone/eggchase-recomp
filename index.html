@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,31 +11,37 @@
   <body>
     <main id="stage">
       <canvas aria-label="EGGchase"></canvas>
-      <!-- I testi seguono la lingua dell'originale. -->
-      <div id="overlay" lang="de">
+      <!-- I testi con data-text e data-label li scrive src/ui/language.ts. -->
+      <div id="overlay">
         <form id="result" autocomplete="off" hidden>
-          <label class="visually-hidden" for="name">Name</label>
+          <label class="visually-hidden" for="name" data-text="name"></label>
           <input id="name" maxlength="40">
-          <label class="visually-hidden" for="comment">Kommentar</label>
+          <label class="visually-hidden" for="comment" data-text="comment"></label>
           <textarea id="comment" maxlength="96"></textarea>
-          <button id="send" aria-label="Weiter"></button>
+          <button id="send" data-label="send"></button>
         </form>
         <section id="highscores" aria-labelledby="highscores-title" hidden>
-          <h1 id="highscores-title">Highscore</h1>
+          <h1 id="highscores-title" data-text="title"></h1>
           <table>
             <thead>
-              <tr><th scope="col">Platz</th><th scope="col">Name</th><th scope="col">Kommentar</th><th scope="col">Punkte</th><th scope="col">Datum</th></tr>
+              <tr><th scope="col" data-text="place"></th><th scope="col" data-text="name"></th><th scope="col" data-text="comment"></th><th scope="col" data-text="points"></th><th scope="col" data-text="date"></th></tr>
             </thead>
             <tbody id="scores"></tbody>
           </table>
-          <p id="no-scores">Noch keine Einträge.</p>
-          <button id="next">[<span>Weiter</span>]</button>
+          <p id="no-scores" data-text="empty"></p>
+          <div id="actions">
+            <button id="again">[<span data-text="again"></span>]</button>
+            <button id="next">[<span data-text="next"></span>]</button>
+          </div>
         </section>
       </div>
     </main>
-    <button id="fullscreen" title="Schermo intero (F)" aria-label="Schermo intero" hidden>
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-    </button>
+    <div id="tools" hidden>
+      <button id="language"></button>
+      <button id="fullscreen" title="Full screen (F)" aria-label="Full screen">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

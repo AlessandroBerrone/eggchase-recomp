@@ -1,8 +1,8 @@
 import type { Score } from "../game/highscores.ts";
 import type { Box } from "../render/renderer.ts";
+import { TEXTS, type Language } from "./language.ts";
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const formatDate = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 
 function place(target: HTMLElement, { x, y, width, height }: Box): void {
   Object.assign(target.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
@@ -41,17 +41,24 @@ export class ResultForm {
 export class ScoreTable {
   private readonly panel = element("highscores");
   private readonly rows = element("scores");
-  private readonly next = element<HTMLButtonElement>("next");
+  private readonly again = element<HTMLButtonElement>("again");
 
-  constructor(close: () => void) {
-    this.next.addEventListener("click", () => {
-      this.panel.hidden = true;
-      close();
+  constructor(playAgain: () => void, close: () => void) {
+    // Tenere premuto Invio alla conferma del nome non deve far partire subito una nuova partita.
+    this.panel.addEventListener("keydown", (event) => {
+      if (event.repeat && event.key === "Enter") event.preventDefault();
     });
+    for (const [button, action] of [[this.again, playAgain], [element("next"), close]] as const) {
+      button.addEventListener("click", () => {
+        this.panel.hidden = true;
+        action();
+      });
+    }
   }
 
   /** `latest` è la posizione del punteggio appena ottenuto. */
-  show(scores: readonly Score[], latest: number | undefined): void {
+  show(scores: readonly Score[], latest: number | undefined, language: Language): void {
+    const formatDate = new Intl.DateTimeFormat(TEXTS[language].locale, { day: "2-digit", month: "2-digit", year: "numeric" });
     this.rows.replaceChildren(...scores.map((score, i) => {
       const row = document.createElement("tr");
       const date = new Date(score.date);
@@ -62,6 +69,6 @@ export class ScoreTable {
     }));
     element("no-scores").hidden = scores.length > 0;
     this.panel.hidden = false;
-    this.next.focus();
+    this.again.focus();
   }
 }
