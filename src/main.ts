@@ -4,10 +4,9 @@ import { HenSounds } from "./audio.ts";
 import { Highscores } from "./game/highscores.ts";
 import { Match, TICK_MS } from "./game/match.ts";
 import { loadLibrary } from "./render/library.ts";
-import { pixelRatio, TOUCH } from "./render/device.ts";
+import { TOUCH } from "./render/device.ts";
 import type { Look, Screen, View } from "./render/look.ts";
 import { LookLoader, LOOKS, savedLook, saveLook, type LookName } from "./render/looks.ts";
-import { Quality } from "./render/quality.ts";
 import { Renderer } from "./render/renderer.ts";
 import { BUTTONS, FIELDS, OVER_FRAME } from "./render/stage.ts";
 import { BASKET_REACH, fitStage, MAX_RATIO, visibleArea, WIDTH } from "./render/viewport.ts";
@@ -67,7 +66,6 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   /** Le misure della pagina, da `layout`: chiederle al browser a ogni fotogramma costa. */
   let page = viewSize();
   let stageWidth = page.width;
-  const quality = new Quality();
 
   const surface = () => {
     const fit = fitStage(canvas.width, canvas.height);
@@ -172,7 +170,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     pads.settle();
   };
   const render = () => {
-    const ratio = pixelRatio() * quality.factor;
+    const ratio = window.devicePixelRatio;
     const [pixelWidth, pixelHeight] = [Math.round(stageWidth * ratio), Math.round(page.height * ratio)];
     // Assegnare le dimensioni svuota il canvas e costa: solo quando cambiano.
     if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
@@ -391,7 +389,6 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     const elapsed = Math.max(0, now - last);
     last = now;
     readPads(Math.min(elapsed, MAX_LAG_MS));
-    if (look.animates(screen) && !menu.open && quality.sample(elapsed)) dirty = true;
     if (count.running) {
       count.advance(elapsed);
       if (!count.running) sounds?.setPaused(false);

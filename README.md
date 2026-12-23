@@ -205,7 +205,7 @@ These show the **original game** running in Ruffle, used as the reference for th
 - 🕹️ **Gamepad**, on computers and phones: stick or D-pad for the basket, every menu included.
 - 👆 **Your finger never hides the basket**: with the *Relative* touch control, the default, the basket moves as much as your finger does, wherever you touch. *Classic* keeps it right under the finger.
 - 🔄 **Always landscape on phones and tablets**: pressing START goes full screen and locks the orientation. Where the browser does not allow it, as on iPhone, the page itself turns sideways.
-- ⚡ **Light on phones**: what does not move is drawn once and reused, and the resolution drops on its own if the device cannot keep up with its screen.
+- ⚡ **Light on phones**: the game runs at the full resolution of the screen, and what does not move is drawn once and reused.
 - 📱 **Installable**: can be added to the home screen and opens full screen.
 - ✈️ **Works offline** after the first visit.
 
