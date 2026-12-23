@@ -208,6 +208,7 @@ These show the **original game** running in Ruffle, used as the reference for th
 - ⚡ **Light on phones**: the game runs at the full resolution of the screen, and what does not move is drawn once and reused.
 - 📱 **Installable**: can be added to the home screen and opens full screen.
 - ✈️ **Works offline** after the first visit.
+- ♻️ **Updates itself**: a new version downloads in the background and the game reloads as soon as it is ready, never during a match, a pause or while you write your name.
 
 ### 🏆 4. Complete and Offline
 - ⏸️ **Pause menu**: resume, restart, change the options or quit. The game also pauses by itself when you switch to another window.
@@ -235,7 +236,7 @@ These show the **original game** running in Ruffle, used as the reference for th
 | **Game logic** | TypeScript ([`src/game/`](src/game)) | Rules, score and timeline, independent of graphics and with reproducible random numbers |
 | **Renderer** | Canvas 2D ([`src/render/`](src/render)) | Draws the original shapes, images and text, with no runtime dependencies |
 | **Remaster** | Canvas 2D ([`src/render/remaster/`](src/render/remaster)) | Draws the HD and cartoon styles from the same game state |
-| **Offline play** | Service worker ([`src/pwa/`](src/pwa)) | Stores the whole game on the first visit and makes it installable |
+| **Offline play** | Service worker ([`src/pwa/`](src/pwa)) | Stores the whole game on the first visit, makes it installable and keeps it up to date |
 | **Reference** | [Ruffle](https://github.com/ruffle-rs/ruffle) | Runs the original movie for comparison only; it is not part of the recomp |
 
 <details>
@@ -379,7 +380,7 @@ eggchase-recomp/
 ├── src/game/          # Game rules and high scores, without graphics
 ├── src/render/        # Canvas 2D renderer: original graphics and, in remaster/, the new styles
 ├── src/ui/            # End screen form, high scores, pause and options menus, touch and gamepad control, landscape on phones and page style
-├── src/pwa/           # Icon, app manifest and offline support
+├── src/pwa/           # Icon, app manifest, offline support and automatic updates
 ├── src/audio.ts       # Hen sounds
 ├── src/settings.ts    # Remembered choices
 ├── src/main.ts        # Browser entry point

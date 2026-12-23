@@ -12,7 +12,13 @@ async function download() {
   await cache.addAll(FILES.map((file) => new Request(file, { cache: "no-cache" })));
 }
 
-self.addEventListener("install", (event) => event.waitUntil(download().then(() => self.skipWaiting())));
+self.addEventListener("install", (event) => event.waitUntil(download()));
+
+// La versione nuova aspetta il via della pagina (vedi updates.ts): attivarsi cancella i file della vecchia,
+// che durante una partita servono ancora. Senza il via parte quando il gioco viene chiuso.
+self.addEventListener("message", (event) => {
+  if (event.data === "activate") event.waitUntil(self.skipWaiting());
+});
 
 self.addEventListener("activate", (event) => event.waitUntil((async () => {
   const old = (await caches.keys()).filter((name) => name.startsWith(PREFIX) && name !== CACHE);
