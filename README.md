@@ -333,7 +333,7 @@ The format is described in [`src/extract/README.md`](src/extract/README.md) (in 
 | :--- | :--- | :--- |
 | **Move the basket** | Move left and right | Drag a finger left and right |
 | **Start a match** | Click **START** | Tap **START** |
-| **Hide the pointer while playing** | Untick *Show mouse pointer in game?* | n/a |
+| **Show the pointer while playing** | Tick *Show mouse pointer in game?* (hidden by default) | n/a |
 | **Full screen** | Click the corner button or press **F** | Tap the corner button, where the browser allows it |
 | **Pause** | Press **Esc** or **P**, or click the corner button | Tap the corner button |
 | **Play again** | Click **Play again** under the high scores | Tap **Play again** |

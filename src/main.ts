@@ -36,7 +36,8 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   const highscores = new Highscores(storage);
   let language = savedLanguage(storage);
   let screen: Screen = "title";
-  let showCursor = true;
+  /** Nell'originale era vero: qui il puntatore in partita si mostra solo a chi lo chiede. */
+  let showCursor = false;
   let match = new Match();
   let sounds: HenSounds | undefined;
   let pointed: View["pointed"];

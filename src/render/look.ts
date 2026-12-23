@@ -140,6 +140,7 @@ export class OriginalLook implements Look {
       case "highscores": return highscoreStage();
       case "credits": return creditsStage();
       case "match": {
+        if (match.tick === 0) return titleStage(showCursor);
         const [min, max] = area.x < 0 ? BASKET_REACH : [-Infinity, Infinity];
         return matchStage(match, { mouseX: Math.max(min, Math.min(max, mouseX)), progress });
       }
