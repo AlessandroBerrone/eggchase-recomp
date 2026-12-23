@@ -9,14 +9,14 @@ export const TEXTS = {
     empty: "No entries yet.", again: "Play again", next: "Continue", paused: "Paused", resume: "Resume", restart: "Restart match", quit: "Quit to title", pause: "Pause", fullscreen: "Full screen",
     graphics: "Graphics", options: "Options", language: "Language", control: "Touch control", relative: "Relative", classic: "Classic",
     relativeHint: "Slide your finger anywhere: the basket moves along with it.", classicHint: "The basket stays right under your finger.",
-    cursor: "Mouse pointer in game", done: "Done", locale: "en-GB",
+    cursor: "Mouse pointer in game", done: "Done", padHint: "▲▼ letter   ▶ next   ◀ delete   A / ✕ confirm", locale: "en-GB",
   },
   de: {
     name: "Name", comment: "Kommentar", send: "Weiter", title: "Highscore", place: "Platz", points: "Punkte", date: "Datum",
     empty: "Noch keine Einträge.", again: "Nochmal spielen", next: "Weiter", paused: "Pause", resume: "Weiterspielen", restart: "Neu starten", quit: "Zum Startbild", pause: "Pause", fullscreen: "Vollbild",
     graphics: "Grafik", options: "Optionen", language: "Sprache", control: "Touch-Steuerung", relative: "Relativ", classic: "Klassisch",
     relativeHint: "Irgendwo wischen: Der Korb bewegt sich mit.", classicHint: "Der Korb bleibt direkt unter dem Finger.",
-    cursor: "Mauszeiger im Spiel", done: "Fertig", locale: "de-DE",
+    cursor: "Mauszeiger im Spiel", done: "Fertig", padHint: "▲▼ Buchstabe   ▶ weiter   ◀ löschen   A / ✕ bestätigen", locale: "de-DE",
   },
 } as const;
 

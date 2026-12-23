@@ -202,6 +202,7 @@ These show the **original game** running in Ruffle, used as the reference for th
 
 ### 🌐 3. Plays in the Browser
 - 🖱️ **Mouse or touch**: move the mouse, or drag a finger anywhere on the screen.
+- 🕹️ **Gamepad**, on computers and phones: stick or D-pad for the basket, every menu included.
 - 👆 **Your finger never hides the basket**: with the *Relative* touch control, the default, the basket moves as much as your finger does, wherever you touch. *Classic* keeps it right under the finger.
 - 🔄 **Always landscape on phones and tablets**: pressing START goes full screen and locks the orientation. Where the browser does not allow it, as on iPhone, the page itself turns sideways.
 - ⚡ **Light on phones**: what does not move is drawn once and reused, and the resolution drops on its own if the device cannot keep up with its screen.
@@ -352,6 +353,19 @@ The format is described in [`src/extract/README.md`](src/extract/README.md) (in 
 | **Switch graphics** | Options: **HD**, **Cartoon** or **2001**, or press **G** | Options: **HD**, **Cartoon** or **2001** |
 | **Switch language** | Options: **English** or **Deutsch** | Options: **English** or **Deutsch** |
 
+### 🕹️ Gamepad
+
+Works on computers, phones and tablets, over USB or Bluetooth. Press any button once to wake the gamepad up.
+
+| Action | Xbox | PlayStation |
+| :--- | :--- | :--- |
+| **Move the basket** | Left stick or D-pad | Left stick or D-pad |
+| **Move through the menus** | Left stick or D-pad | Left stick or D-pad |
+| **Choose** | **A** | **✕** |
+| **Back** | **B** | **○** |
+| **Start a match, pause, resume** | **Menu** | **Options** |
+| **Write your name** after a match | Up and down change the letter, right adds one, left deletes it, **A** confirms | The same, with **✕** |
+
 ---
 
 ## 📁 Project Structure
@@ -364,7 +378,7 @@ eggchase-recomp/
 ├── src/extract/       # Resource extractor
 ├── src/game/          # Game rules and high scores, without graphics
 ├── src/render/        # Canvas 2D renderer: original graphics and, in remaster/, the new styles
-├── src/ui/            # End screen form, high scores, pause and options menus, touch control, landscape on phones and page style
+├── src/ui/            # End screen form, high scores, pause and options menus, touch and gamepad control, landscape on phones and page style
 ├── src/pwa/           # Icon, app manifest and offline support
 ├── src/audio.ts       # Hen sounds
 ├── src/settings.ts    # Remembered choices
