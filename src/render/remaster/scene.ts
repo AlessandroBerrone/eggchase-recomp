@@ -55,7 +55,6 @@ export interface Style {
   heading(g: Context, text: string): void;
   panel(g: Context, rect: Rect): void;
   button(g: Context, rect: Rect, text: string, kind: ButtonKind, state: ButtonState): void;
-  checkbox(g: Context, x: number, y: number, checked: boolean, over: boolean): void;
   field(g: Context, rect: Rect): void;
   send(g: Context, x: number, y: number): void;
 }
@@ -63,8 +62,7 @@ export interface Style {
 const POPUP_POINTS: Readonly<Record<PopupName, number>> = { one1: 1, one2: 1, one3: 1, five: 5, ten: 10, minus: -10 };
 const POPUP_FRAMES = 50;
 
-const START: Rect = { x: 300, y: 356, width: 200, height: 56 };
-const CURSOR: Rect = { x: 260, y: 318, width: 280, height: 30 };
+const START: Rect = { x: 300, y: 320, width: 200, height: 56 };
 const MAIL: Rect = { x: 96, y: 480, width: 130, height: 42 };
 const WEBSITE: Rect = { x: 246, y: 480, width: 230, height: 42 };
 const CLOSE: Rect = { x: 496, y: 480, width: 208, height: 42 };
@@ -109,10 +107,9 @@ export class Remaster implements Look {
     g.restore();
   }
 
-  buttonAt(_: Context, { screen, showCursor }: View, x: number, y: number): number | undefined {
+  buttonAt(_: Context, { screen }: View, x: number, y: number): number | undefined {
     if (screen === "title") {
       if (inside(START, x, y)) return BUTTONS.start;
-      if (inside(CURSOR, x, y)) return showCursor ? BUTTONS.hideCursor : BUTTONS.showCursor;
     } else if (screen === "credits") {
       if (inside(MAIL, x, y)) return BUTTONS.mail;
       if (inside(WEBSITE, x, y)) return BUTTONS.website;
@@ -153,12 +150,10 @@ export class Remaster implements Look {
     const texts = SCENE_TEXTS[view.language];
     this.hens(g, view, view.mouseX, view.mouseY);
     this.at(g, WIDTH / 2, texts.titleY + Math.sin(view.time / 900) * 3, () => this.logo(g, texts.title));
-    style.panel(g, { x: 250, y: 306, width: 300, height: 122 });
+    // Sotto START la pagina mette il pulsante delle opzioni.
+    style.panel(g, { x: 284, y: 304, width: 232, height: 142 });
     const state = this.stateOf(view, BUTTONS.start);
     style.button(g, START, texts.start, "start", state);
-    const over = view.pointed?.button === BUTTONS.hideCursor || view.pointed?.button === BUTTONS.showCursor;
-    this.write(g, texts.cursor, 388, 339, 15);
-    style.checkbox(g, 516, 334, view.showCursor, over);
     // Negli schermi quasi quadrati sotto non c'è posto accanto ai pulsanti della pagina.
     const footerY = view.area.width < NARROW ? 512 : 560;
     style.panel(g, { x: 200, y: footerY, width: 400, height: 28 });

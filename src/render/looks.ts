@@ -1,3 +1,4 @@
+import { readSetting, writeSetting } from "../settings.ts";
 import type { Library } from "./library.ts";
 import { OriginalLook, type Look } from "./look.ts";
 import { loadCartoon } from "./remaster/cartoon.ts";
@@ -8,23 +9,15 @@ import { Remaster } from "./remaster/scene.ts";
 export const LOOKS = ["hd", "cartoon", "original"] as const;
 export type LookName = (typeof LOOKS)[number];
 
-const KEY = "eggchase.look";
+const KEY = "look";
 
 export function savedLook(storage: Storage | undefined): LookName {
-  try {
-    const saved = storage?.getItem(KEY);
-    return LOOKS.find((name) => name === saved) ?? "hd";
-  } catch {
-    return "hd";
-  }
+  const saved = readSetting(storage, KEY);
+  return LOOKS.find((name) => name === saved) ?? "hd";
 }
 
 export function saveLook(name: LookName, storage: Storage | undefined): void {
-  try {
-    storage?.setItem(KEY, name);
-  } catch (error) {
-    console.error("Stile non salvato", error);
-  }
+  writeSetting(storage, KEY, name);
 }
 
 /** Carica ogni stile una volta sola, quando serve. */

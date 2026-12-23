@@ -503,20 +503,6 @@ export async function loadHighDefinition(): Promise<Style> {
       g.lineTo(x + width / 2 + 44, y + height / 2 + 11);
       g.fill();
     },
-    checkbox(g, x, y, checked, over) {
-      g.beginPath();
-      g.roundRect(x - 9, y - 9, 18, 18, 4);
-      g.fillStyle = over ? "#ffffff" : "#dfeaf8";
-      g.fill();
-      if (!checked) return;
-      g.strokeStyle = "#d87608";
-      g.lineWidth = 3;
-      g.beginPath();
-      g.moveTo(x - 5, y);
-      g.lineTo(x - 1, y + 4.5);
-      g.lineTo(x + 5.5, y - 5);
-      g.stroke();
-    },
     field(g, { x, y, width, height }) {
       g.beginPath();
       g.roundRect(x, y, width, height, 5);

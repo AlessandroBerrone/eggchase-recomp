@@ -120,7 +120,7 @@ The remastered graphics, in the two styles you can switch between:
 
 </div>
 
-On a 21:9 screen the landscape fills the sides, and **Esc** opens the pause menu:
+On a 21:9 screen the landscape fills the sides, **Esc** opens the pause menu, and **Options** gathers every setting:
 
 <div align="center">
 
@@ -143,6 +143,12 @@ On a 21:9 screen the landscape fills the sides, and **Esc** opens the pause menu
     <td align="center" width="50%">
       <img src="docs/screenshots/pause.jpg" alt="The pause menu over a match" />
       <br /><sub><strong>Pause menu</strong> at 16:9</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="docs/screenshots/options.jpg" alt="The options menu on a phone, with graphics, language, touch control and full screen" width="50%" />
+      <br /><sub><strong>Options</strong> on a phone</sub>
     </td>
   </tr>
 </table>
@@ -188,7 +194,7 @@ These show the **original game** running in Ruffle, used as the reference for th
 - 🔬 **Checked against the original**: scores and counters compared with matches recorded from the original movie.
 
 ### 🎨 2. Remastered Graphics
-- 🖼️ **Three looks**: *HD*, *Cartoon* and the original *2001* graphics, switched with a button or the **G** key, even during a match. The choice is remembered.
+- 🖼️ **Three looks**: *HD*, *Cartoon* and the original *2001* graphics, switched from the options or with the **G** key, even during a match. The choice is remembered.
 - 🔍 **Drawn at the native resolution of your screen**, up to 4K (3840×2160). *HD* and *Cartoon* stay sharp; the *2001* look enlarges the original 800×600 images.
 - 🐔 **Livelier hens**: they blink, flap and follow the falling egg with their eyes.
 - 🎞️ **Smooth at any refresh rate**: all three looks redraw on every screen refresh, at 60, 120, 144 Hz or more. The rules still run at 25 steps per second, so speed, odds and scoring do not change.
@@ -196,16 +202,18 @@ These show the **original game** running in Ruffle, used as the reference for th
 
 ### 🌐 3. Plays in the Browser
 - 🖱️ **Mouse or touch**: move the mouse, or drag a finger anywhere on the screen.
+- 👆 **Your finger never hides the basket**: with the *Relative* touch control, the default, the basket moves as much as your finger does, wherever you touch. *Classic* keeps it right under the finger.
 - 🔄 **Always landscape on phones and tablets**: pressing START goes full screen and locks the orientation. Where the browser does not allow it, as on iPhone, the page itself turns sideways.
 - ⚡ **Light on phones**: what does not move is drawn once and reused, and the resolution drops on its own if the device cannot keep up with its screen.
 - 📱 **Installable**: can be added to the home screen and opens full screen.
 - ✈️ **Works offline** after the first visit.
 
 ### 🏆 4. Complete and Offline
-- ⏸️ **Pause menu**: resume, restart, quit, change graphics, language or full screen. The game also pauses by itself when you switch to another window.
+- ⏸️ **Pause menu**: resume, restart, change the options or quit. The game also pauses by itself when you switch to another window.
+- ⚙️ **Options menu** under START and in the pause: graphics, language, touch control, mouse pointer and full screen. Choices are remembered, except full screen.
 - 💾 **Local high scores**: the original sends name and score over HTTP to an external site, the recomp keeps the ten best on your computer.
 - 🔁 **Play again** straight from the high scores: the original had to be restarted.
-- 🌍 **English or German**: the game is translated into English, and the **DE** button brings back the original texts.
+- 🌍 **English or German**: the game is translated into English, and *Deutsch* in the options brings back the original texts.
 
 ---
 
@@ -333,14 +341,16 @@ The format is described in [`src/extract/README.md`](src/extract/README.md) (in 
 
 | Action | 🖱️ Mouse | 📱 Touch |
 | :--- | :--- | :--- |
-| **Move the basket** | Move left and right | Drag a finger left and right |
+| **Move the basket** | Move left and right | Drag a finger left and right, anywhere on the screen |
+| **Open the options** | Click **Options** under **START** or in the pause menu | Tap **Options** |
+| **Keep the basket under the finger** | n/a | Options, *Touch control*: **Classic** |
 | **Start a match** | Click **START** | Tap **START** |
-| **Show the pointer while playing** | Tick *Show mouse pointer in game?* (hidden by default) | n/a |
-| **Full screen** | Click the corner button or press **F** | Tap the corner button, where the browser allows it |
+| **Show the pointer while playing** | Options: *Mouse pointer in game* (hidden by default) | n/a |
+| **Full screen** | Click the corner button, press **F** or use the options | Tap the corner button or use the options, where the browser allows it |
 | **Pause** | Press **Esc** or **P**, or click the corner button | Tap the corner button |
 | **Play again** | Click **Play again** under the high scores | Tap **Play again** |
-| **Switch graphics** | Click **HD**, **Cartoon** or **2001** in the corner, or press **G** | Tap **HD**, **Cartoon** or **2001** |
-| **Switch language** | Click **DE** or **EN** in the corner | Tap **DE** or **EN** |
+| **Switch graphics** | Options: **HD**, **Cartoon** or **2001**, or press **G** | Options: **HD**, **Cartoon** or **2001** |
+| **Switch language** | Options: **English** or **Deutsch** | Options: **English** or **Deutsch** |
 
 ---
 
@@ -354,9 +364,10 @@ eggchase-recomp/
 ├── src/extract/       # Resource extractor
 ├── src/game/          # Game rules and high scores, without graphics
 ├── src/render/        # Canvas 2D renderer: original graphics and, in remaster/, the new styles
-├── src/ui/            # End screen form, high scores, pause menu, landscape on phones and page style
+├── src/ui/            # End screen form, high scores, pause and options menus, touch control, landscape on phones and page style
 ├── src/pwa/           # Icon, app manifest and offline support
 ├── src/audio.ts       # Hen sounds
+├── src/settings.ts    # Remembered choices
 ├── src/main.ts        # Browser entry point
 ├── test/              # Tests and recorded matches of the original
 ├── tools/compare/     # Graphics comparison with the original

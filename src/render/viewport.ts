@@ -7,6 +7,9 @@ export const MAX_RATIO = 11 / 3;
 /** Negli schermi più alti che larghi, quanto cielo si aggiunge prima di allungare anche la parte bassa. */
 const EXTRA_SKY = 200;
 
+/** Fin dove arriva il cesto senza uscire dal quadro: basta per prendere ciò che depongono le galline ai lati. */
+export const BASKET_REACH = [36, 745] as const;
+
 /** Dove sta il quadro di 800 × 600 dell'originale dentro lo schermo, in pixel dello schermo. */
 export interface Fit { scale: number; left: number; top: number }
 

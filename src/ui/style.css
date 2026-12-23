@@ -37,32 +37,46 @@ body > p { color: #fff; font: 16px sans-serif; }
 #actions button { border: 0; padding: 4px; background: none; color: #fff; font: bold 20px Arial, Helvetica, sans-serif; cursor: pointer; }
 #actions span { color: #ffa800; }
 
-#tools { position: fixed; right: max(8px, var(--safe-right)); bottom: max(8px, var(--safe-bottom)); display: flex; gap: 8px; }
-#pause-button { position: fixed; right: max(8px, var(--safe-right)); top: max(8px, var(--safe-top)); width: 44px; height: 44px; border: 0; padding: 10px; background: rgb(0 0 0 / 0.45); color: #fff; cursor: pointer; }
+/* Sotto START, largo come il riquadro del 2001. Sembra disegnato, ma è un pulsante della pagina. */
+#title-options { position: absolute; left: 280px; top: 418px; width: 241px; height: 42px; border: 0; padding: 0; background: rgb(0 0 0 / 0.5); color: #fff; font: bold 22px/1 Arial, Helvetica, sans-serif; cursor: pointer; }
+#title-options:hover { color: #ffa800; }
+#fullscreen { bottom: max(8px, var(--safe-bottom)); }
+#fullscreen[aria-pressed="true"] { background: #ffa800; color: #000; }
+#pause-button { top: max(8px, var(--safe-top)); }
+:is(#fullscreen, #pause-button) { position: fixed; right: max(8px, var(--safe-right)); width: 44px; height: 44px; border: 0; padding: 10px; background: rgb(0 0 0 / 0.45); color: #fff; cursor: pointer; }
 #resuming { position: fixed; inset: 0; margin: auto; width: fit-content; height: fit-content; color: #fff; font: bold 140px/1 var(--font, Arial, Helvetica, sans-serif); text-shadow: 0 4px 16px rgb(0 0 0 / 0.8); pointer-events: none; }
 
-/* Sta sopra a tutto, fuori dalla pagina ruotata: si centra e gira da solo. */
-#pause { inset: 50% auto auto 50%; translate: -50% -50%; margin: 0; box-sizing: border-box; width: min(360px, var(--view-width) - 24px); max-width: none; max-height: calc(var(--view-height) - 16px); overflow: auto; overscroll-behavior: contain; border: 0; padding: 24px; background: var(--panel, rgb(0 0 0 / 0.85)); color: #fff; font: bold 18px/1.2 var(--font, Arial, Helvetica, sans-serif); text-align: center; cursor: default; }
-#pause::backdrop { background: rgb(0 0 0 / 0.45); }
-#pause h1 { margin: 0 0 18px; color: var(--accent, #ffa800); font-size: 34px; line-height: 1; }
-#pause form { display: grid; gap: 10px; }
-#pause form button { min-height: 44px; border: 0; padding: 8px 16px; background: rgb(255 255 255 / 0.14); color: #fff; font: inherit; cursor: pointer; }
-#pause form button:hover { background: rgb(255 255 255 / 0.26); }
-#pause form button[value="resume"] { background: var(--button, #ffa800); color: var(--button-text, #000); }
-#pause form button[value="resume"]:hover { filter: brightness(1.12); }
-#pause #tools { position: static; justify-content: center; margin-top: 18px; }
+/* I menu stanno sopra a tutto, fuori dalla pagina ruotata: si centrano e girano da soli. */
+dialog { inset: 50% auto auto 50%; translate: -50% -50%; margin: 0; box-sizing: border-box; width: min(360px, var(--view-width) - 24px); max-width: none; max-height: calc(var(--view-height) - 16px); overflow: auto; overscroll-behavior: contain; border: 0; padding: 24px; background: var(--panel, rgb(0 0 0 / 0.85)); color: #fff; font: bold 18px/1.2 var(--font, Arial, Helvetica, sans-serif); text-align: center; cursor: default; }
+dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+dialog h1 { margin: 0 0 18px; color: var(--accent, #ffa800); font-size: 34px; line-height: 1; }
+dialog form { display: grid; gap: 10px; }
+dialog form button { min-height: 44px; border: 0; padding: 8px 16px; background: rgb(255 255 255 / 0.14); color: #fff; font: inherit; cursor: pointer; }
+dialog form button:hover { background: rgb(255 255 255 / 0.26); }
+:is(#pause button[value="resume"], #options form button) { background: var(--button, #ffa800); color: var(--button-text, #000); }
+:is(#pause button[value="resume"], #options form button):hover { background: var(--button, #ffa800); filter: brightness(1.12); }
+#options { width: min(460px, var(--view-width) - 24px); }
+/* Aperte dalla pausa, prendono il suo posto. */
+#pause:has(~ #options[open]) { visibility: hidden; }
+.row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 16px; min-height: 44px; margin-bottom: 10px; font-size: 16px; text-align: left; }
+.row p { grid-column: 1 / -1; margin: 6px 0 0; font-size: 14px; opacity: 0.8; }
+.row input { width: 24px; height: 24px; margin: 0 10px; accent-color: #ffa800; }
+label.row, .row input { cursor: pointer; }
+.choices { display: flex; }
+.choices button { min-width: 44px; height: 44px; border: 0; padding: 8px 12px; background: rgb(0 0 0 / 0.5); color: #fff; font: inherit; font-size: 15px; cursor: pointer; }
+.choices button[aria-pressed="true"] { background: #ffa800; color: #000; }
+/* Il controllo con il dito serve solo dove si può toccare lo schermo, il puntatore solo dove c'è un mouse. */
+@media not (any-pointer: coarse) { .touch-only { display: none; } }
+@media not (any-pointer: fine) { .mouse-only { display: none; } }
 /* Telefono in orizzontale: poco spazio in altezza. */
-:root[data-turned] #pause { rotate: 90deg; }
+:root[data-turned] dialog { rotate: 90deg; }
 :root[data-short] {
-  & #pause { width: min(560px, var(--view-width) - 24px); padding: 14px 18px; }
-  & #pause h1 { margin-bottom: 10px; font-size: 26px; }
-  & #pause form { grid-template-columns: repeat(3, 1fr); }
-  & #pause #tools { margin-top: 12px; }
+  & dialog { width: min(560px, var(--view-width) - 24px); padding: 14px 18px; }
+  & dialog h1 { margin-bottom: 10px; font-size: 26px; }
+  & #pause form { grid-template-columns: repeat(2, 1fr); }
+  & .row { margin-bottom: 6px; }
+  & .row p { margin-top: 2px; }
 }
-#tools button { min-width: 44px; height: 44px; border: 0; padding: 8px; background: rgb(0 0 0 / 0.5); color: #fff; font: bold 16px/24px Arial, Helvetica, sans-serif; cursor: pointer; }
-#tools #fullscreen[aria-pressed="true"] { background: #ffa800; color: #000; }
-#looks { display: flex; }
-#tools #looks button[aria-pressed="true"] { background: #ffa800; color: #000; }
 
 /* Stili ridisegnati: la pagina segue il canvas. */
 :root[data-look="hd"] { --font: Rubik, sans-serif; --panel: rgb(8 22 56 / 0.86); --accent: #ffd45c; --button: linear-gradient(#ffd45c, #f08a12); --button-text: #3a1d00; }
@@ -80,14 +94,17 @@ body > p { color: #fff; font: 16px sans-serif; }
   & #actions button { min-width: 170px; padding: 11px 20px; border-radius: 12px; background: var(--button); color: var(--button-text); font: 600 18px/1.1 var(--font); font-size: 0; }
   & #actions button:hover { filter: brightness(1.12); }
   & #actions span { color: inherit; font-size: 18px; }
-  & #tools button { font: 600 15px/24px Rubik, sans-serif; }
-  & #tools > button { border-radius: 8px; }
-  & :is(#pause-button, #pause form button) { border-radius: 10px; }
-  & #pause { border-radius: 14px; }
-  & #looks button:first-child { border-radius: 8px 0 0 8px; }
-  & #looks button:last-child { border-radius: 0 8px 8px 0; }
+  & #title-options { left: 300px; top: 386px; width: 200px; height: 46px; border-radius: 10px; font: 600 20px/1 var(--font); }
+  & :is(#pause-button, #fullscreen, dialog form button) { border-radius: 10px; }
+  & dialog { border-radius: 14px; }
+  & .choices button:first-child { border-radius: 8px 0 0 8px; }
+  & .choices button:last-child { border-radius: 0 8px 8px 0; }
 }
 :root[data-look="cartoon"] #highscores { border: 4px solid #1d1433; padding: 20px 28px; }
 :root[data-look="cartoon"] #actions button { border: 3px solid #1d1433; }
-:root[data-look="cartoon"] :is(#pause, #pause form button, #pause-button) { border: 3px solid #1d1433; }
+:root[data-look="hd"] #title-options { background: rgb(150 195 255 / 0.16); color: #ffd45c; }
+:root[data-look="hd"] #title-options:hover { background: rgb(150 195 255 / 0.32); }
+:root[data-look="cartoon"] #title-options { border: 3px solid #1d1433; border-radius: 20px; background: #0fa7d8; color: #fff; }
+:root[data-look="cartoon"] #title-options:hover { background: #38c4ee; }
+:root[data-look="cartoon"] :is(dialog, dialog form button, #pause-button) { border: 3px solid #1d1433; }
 :root[data-look="cartoon"] #pause-button { padding: 7px; }

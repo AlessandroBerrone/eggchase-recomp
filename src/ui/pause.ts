@@ -6,15 +6,11 @@ export type PauseChoice = "resume" | "restart" | "quit";
 /** Il menu di pausa. È un <dialog>: Esc, il tasto Indietro del telefono e il fuoco li gestisce il browser. */
 export class PauseMenu {
   private readonly dialog = document.querySelector<HTMLDialogElement>("#pause")!;
-  private readonly tools: HTMLElement;
 
-  /** `tools` sono i pulsanti di grafica, lingua e schermo intero, che durante la pausa stanno nel menu. */
-  constructor(tools: HTMLElement, choose: (choice: PauseChoice) => void) {
-    this.tools = tools;
+  constructor(choose: (choice: PauseChoice) => void) {
     this.dialog.addEventListener("close", () => {
       const choice = this.dialog.returnValue;
       this.dialog.returnValue = "";
-      this.dialog.after(this.tools);
       // Chiuso senza scegliere, per esempio con Esc: si riprende.
       choose(choice === "restart" || choice === "quit" ? choice : "resume");
     });
@@ -25,8 +21,6 @@ export class PauseMenu {
   }
 
   show(): void {
-    this.dialog.append(this.tools);
-    this.tools.hidden = false;
     this.dialog.showModal();
   }
 
