@@ -1,6 +1,6 @@
 import type { Kind } from "../../game/match.ts";
-import { eggPath, ellipse, lerp, seeded, shade, type Context } from "./draw.ts";
-import { BAR_Y, HEIGHT, WIDTH, WIRE_Y, type ButtonState, type Style } from "./scene.ts";
+import { eggPath, ellipse, lerp, seeded, shade, type Context, type Rect } from "./draw.ts";
+import { BAR_Y, LAND_BOTTOM, LAND_LEFT, LAND_RIGHT, WIRE_Y, type ButtonState, type Style } from "./scene.ts";
 
 const FONT = "Lilita One";
 const INK = "#1d1433";
@@ -35,20 +35,20 @@ function write(g: Context, text: string, x: number, y: number, size: number, col
   g.fillText(text, x, y);
 }
 
-function sky(g: Context): void {
+function sky(g: Context, { x, y, width, height }: Rect): void {
   g.fillStyle = "#19b5e6";
-  g.fillRect(0, 0, WIDTH, HEIGHT);
+  g.fillRect(x, y, width, height);
   g.save();
   g.translate(640, 70);
   g.fillStyle = "rgba(255,255,255,.1)";
   for (let i = 0; i < 18; i++) {
     g.rotate(Math.PI / 9);
-    polygon(g, [0, 0], [1000, -85], [1000, 85]);
+    polygon(g, [0, 0], [3000, -255], [3000, 255]);
     g.fill();
   }
   g.restore();
   g.fillStyle = shade(g.createLinearGradient(0, 60, 0, 430), [0, "rgba(180,245,240,0)"], [1, "rgba(214,252,226,.95)"]);
-  g.fillRect(0, 0, WIDTH, 430);
+  g.fillRect(x, 0, width, 430);
 }
 
 const PUFFS = [[-62, 4, 30], [-28, -16, 38], [18, -24, 44], [58, -4, 34], [92, 10, 20]] as const;
@@ -78,6 +78,17 @@ function cloud(g: Context, x: number, y: number, size: number): void {
 }
 /** Posizione iniziale, altezza, grandezza e velocità in pixel al secondo. */
 const CLOUDS = [[120, 215, 1, 5], [500, 205, 0.8, 4], [330, 290, 0.5, 2.5], [735, 175, 0.62, 3.2]] as const;
+/** Ogni quanto si ripetono: il quadro dell'originale più il posto per entrare e uscire. */
+const CLOUDS_EVERY = 1100;
+function clouds(g: Context, time: number, area: Rect): void {
+  const start = area.x - 150;
+  const copies = Math.ceil((area.width + 300) / CLOUDS_EVERY);
+  for (const [x, y, size, speed] of CLOUDS) {
+    for (let i = 0; i < copies; i++) {
+      cloud(g, start + ((x - start + 3 * CLOUDS_EVERY + i * CLOUDS_EVERY + (time / 1000) * speed) % (copies * CLOUDS_EVERY)), y, size);
+    }
+  }
+}
 
 function mountain(g: Context, left: number, x: number, y: number, right: number, light: string, dark: string): void {
   polygon(g, [left, 440], [x, y], [right, 440]);
@@ -196,15 +207,15 @@ function meadow(g: Context): void {
   const row = (y: number, height: number, color: string, step: number, seed: number, line: number) => {
     const random = seeded(seed);
     g.beginPath();
-    g.moveTo(-20, 620);
-    g.lineTo(-20, y);
-    for (let x = -20; x < 820; x += step) {
+    g.moveTo(LAND_LEFT, LAND_BOTTOM);
+    g.lineTo(LAND_LEFT, y);
+    for (let x = LAND_LEFT; x < LAND_RIGHT; x += step) {
       const tip = height * (0.5 + random() * 0.7);
       const lean = (random() - 0.5) * step * 0.9;
       g.quadraticCurveTo(x + step * 0.3, y - tip * 0.3, x + step / 2 + lean, y - tip);
       g.quadraticCurveTo(x + step * 0.65, y - tip * 0.3, x + step, y + (random() - 0.5) * 4);
     }
-    g.lineTo(820, 620);
+    g.lineTo(LAND_RIGHT + 40, LAND_BOTTOM);
     g.closePath();
     g.fillStyle = color;
     g.fill();
@@ -220,8 +231,8 @@ function meadow(g: Context): void {
   row(530, 26, "#7fdc46", 34, 5, 0);
   row(566, 28, "#98ea4b", 38, 6, 0);
   const random = seeded(12);
-  for (let i = 0; i < 22; i++) {
-    const [x, y] = [18 + ((i * 73) % 770) + random() * 20, 458 + random() * (i % 3 ? 42 : 130)];
+  for (let i = 0; i < 62; i++) {
+    const [x, y] = [LAND_LEFT + ((i * 397) % (LAND_RIGHT - LAND_LEFT)) + random() * 20, 458 + random() * (i % 3 ? 42 : 130)];
     g.fillStyle = i % 2 ? "#ffffff" : "#ff8fc0";
     for (let k = 0; k < 5; k++) {
       ellipse(g, x + Math.cos(k * 1.257) * 4.2, y + Math.sin(k * 1.257) * 4.2, 3, 3);
@@ -233,15 +244,28 @@ function meadow(g: Context): void {
   }
 }
 
+/** Gli abeti che si vedono solo sugli schermi larghi, dal più lontano. */
+const SIDE_PINES = [
+  [-62, 430, 110, 70], [-330, 428, 92, 60], [-470, 432, 120, 76], [878, 430, 104, 66], [1092, 430, 90, 58], [1300, 430, 112, 72],
+  [-250, 438, 196, 116], [-600, 438, 210, 122], [1180, 438, 190, 112], [1420, 440, 250, 150],
+  [-152, 442, 290, 172], [-400, 442, 260, 156], [982, 442, 300, 178],
+] as const;
+
 function land(g: Context): void {
   pen(g);
+  mountain(g, -520, -400, 330, -270, "#8f86dd", "#6d61c4");
+  mountain(g, -330, -196, 300, -60, "#a298ec", "#7a6fd2");
+  mountain(g, 1010, 1110, 344, 1240, "#8f86dd", "#6d61c4");
+  mountain(g, 850, 972, 312, 1100, "#a298ec", "#7a6fd2");
+  mountain(g, 1230, 1360, 322, 1500, "#a298ec", "#7a6fd2");
   mountain(g, 500, 612, 338, 740, "#8f86dd", "#6d61c4");
   mountain(g, 300, 452, 306, 612, "#a298ec", "#7a6fd2");
   g.beginPath();
-  g.moveTo(-10, 600);
-  for (let x = -10; x <= 810; x += 10) g.lineTo(x, 404 + Math.sin(x * 0.012 + 1) * 16);
-  g.lineTo(810, 600);
+  g.moveTo(LAND_LEFT, 600);
+  for (let x = LAND_LEFT; x <= LAND_RIGHT; x += 10) g.lineTo(x, 404 + Math.sin(x * 0.012 + 1) * 16);
+  g.lineTo(LAND_RIGHT, 600);
   inked(g, "#4fc36a", 3.5);
+  for (const [x, base, height, width] of SIDE_PINES) pine(g, x, base, height, width);
   pine(g, 330, 428, 96, 62);
   pine(g, 46, 436, 205, 118);
   pine(g, 190, 442, 330, 196);
@@ -562,21 +586,17 @@ export async function loadCartoon(): Promise<Style> {
   await document.fonts.load(`20px "${FONT}"`);
   return {
     layers: [
-      { still: "sky", draw: sky },
-      {
-        draw(g, time) {
-          for (const [x, y, size, speed] of CLOUDS) cloud(g, ((x + 150 + (time / 1000) * speed) % 1100) - 150, y, size);
-        },
-      },
+      { still: "sky", draw: (g, _, area) => sky(g, area) },
+      { draw: clouds },
       { still: "land", draw: land },
     ],
     ink: "#ffffff",
     font: (size) => `${size}px "${FONT}"`,
-    wire(g) {
+    wire(g, { x, width }) {
       g.fillStyle = INK;
-      g.fillRect(0, WIRE_Y - 2.5, WIDTH, 7);
+      g.fillRect(x, WIRE_Y - 2.5, width, 7);
       g.fillStyle = "#8d7fb5";
-      g.fillRect(0, WIRE_Y - 1, WIDTH, 1.8);
+      g.fillRect(x, WIRE_Y - 1, width, 1.8);
     },
     hen(g, cache, index, { laying, blink, lookX, lookY }) {
       const hen = HENS[index]!;
@@ -648,13 +668,13 @@ export async function loadCartoon(): Promise<Style> {
       write(g, points < 0 ? `−${-points}` : `+${points}`, 0, 14, points === 1 ? 34 : 42, color, "center", 9);
     },
     countdown: (g, text) => write(g, text, 0, 48, 140, "#ffe03a", "center", 20),
-    bar(g, cache, { score, time, low, labels, caught }) {
+    bar(g, cache, { score, time, low, labels, caught }, area) {
       g.fillStyle = "#3d2a78";
-      g.fillRect(0, BAR_Y, WIDTH, HEIGHT - BAR_Y);
+      g.fillRect(area.x, BAR_Y, area.width, area.y + area.height - BAR_Y);
       g.fillStyle = "#51399a";
-      g.fillRect(0, BAR_Y, WIDTH, 34);
+      g.fillRect(area.x, BAR_Y, area.width, 34);
       g.fillStyle = INK;
-      g.fillRect(0, BAR_Y - 2, WIDTH, 4);
+      g.fillRect(area.x, BAR_Y - 2, area.width, 4);
       pill(g, 14, 530, 148, 50, FACE.up);
       pill(g, 172, 530, 124, 50, low ? "#ffb51c" : "#0fa7d8");
       write(g, labels.score, 27, 562, 19, "#ffffff", "left", 5);

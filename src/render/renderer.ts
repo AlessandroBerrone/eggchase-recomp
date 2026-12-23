@@ -6,6 +6,7 @@ import type { ClipState, Stage } from "./stage.ts";
 
 const TWIPS = 20;
 const EM = 1024;
+const PLAIN: ColorTransform = { mul: [1, 1, 1, 1], add: [0, 0, 0, 0] };
 /** Margine interno dei campi di testo di Flash: 2 pixel. */
 const GUTTER = 40;
 /** Arial normale, l'unico font completo dell'originale. */
@@ -35,6 +36,22 @@ export function displayList(frames: Frame[], frame: number): Placed[] {
   return [...byDepth.values()].sort((a, b) => a.depth - b.depth);
 }
 
+/** Gli elementi a metà strada fra due fotogrammi. Chi appena compare è già al suo posto. */
+export function between(from: readonly Placed[], to: readonly Placed[], t: number): Placed[] {
+  const mid = (a: number, b: number) => a + (b - a) * t;
+  return to.map((placed) => {
+    const before = from.find(({ depth, character }) => depth === placed.depth && character === placed.character);
+    if (!before) return placed;
+    const result = { ...placed };
+    if (before.matrix && placed.matrix) result.matrix = placed.matrix.map((value, i) => mid(before.matrix![i]!, value)) as Matrix;
+    if (before.color ?? placed.color) {
+      const [a, b] = [before.color ?? PLAIN, placed.color ?? PLAIN];
+      result.color = { ...b, mul: b.mul.map((value, i) => mid(a.mul[i]!, value)) as ColorTransform["mul"] };
+    }
+    return result;
+  });
+}
+
 export class Renderer {
   private readonly library: Library;
   private readonly paths = new Map<string, Path2D>();
@@ -56,8 +73,13 @@ export class Renderer {
     context.clip();
     context.fillStyle = css(background);
     context.fillRect(0, 0, bounds.xMax, bounds.yMax);
-    this.drawFrame(context, stage, "root", frames, stage.frame);
+    this.drawFrame(context, stage, "root", frames, stage.frame, stage.tween);
     context.restore();
+  }
+
+  /** Quali di questi elementi sono nel fotogramma principale. */
+  shown(frame: number, ids: readonly number[]): number[] {
+    return this.list("root", this.library.movie.frames, frame).map(({ character }) => character).filter((id) => ids.includes(id));
   }
 
   /** Numero del pulsante sotto un punto, in pixel dell'originale. */
@@ -147,9 +169,10 @@ export class Renderer {
     return list;
   }
 
-  private drawFrame(context: Context, stage: Stage, owner: string, frames: Frame[], frame: number, color?: Rgba): void {
-    for (const placed of this.list(owner, frames, frame)) {
-      if (owner === "root" && stage.hidden?.includes(placed.character)) continue;
+  private drawFrame(context: Context, stage: Stage, owner: string, frames: Frame[], frame: number, tween?: number, color?: Rgba): void {
+    const list = this.list(owner, frames, frame);
+    for (const placed of tween === undefined || frame === 1 ? list : between(this.list(owner, frames, frame - 1), list, tween)) {
+      if (owner === "root" && (stage.hidden?.includes(placed.character) || stage.only?.includes(placed.character) === false)) continue;
       const state = (placed.name ? stage.clips[placed.name] : stage.unnamed[placed.character]) ?? {};
       this.drawPlaced(context, stage, placed.character, placed.matrix, placed.color, state, color);
     }
@@ -179,7 +202,7 @@ export class Renderer {
       case "shape": this.drawShape(context, character); break;
       case "text": this.drawText(context, character); break;
       case "edit": this.drawField(context, character, stage, color); break;
-      case "sprite": this.drawFrame(context, stage, String(id), character.frames, state.frame ?? 1, color); break;
+      case "sprite": this.drawFrame(context, stage, String(id), character.frames, state.frame ?? 1, state.tween, color); break;
       case "button": {
         const look = stage.pointed?.button === id ? stage.pointed.state : "up";
         for (const record of character.records) {

@@ -36,14 +36,27 @@
         </section>
       </div>
     </main>
-    <div id="tools" hidden>
-      <div id="looks" role="group" aria-label="Graphics" title="Graphics (G)">
+    <button id="pause-button" title="Esc / P" data-label="pause" hidden>
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="4"/></svg>
+    </button>
+    <p id="resuming" aria-hidden="true" hidden></p>
+    <dialog id="pause" aria-labelledby="pause-title">
+      <h1 id="pause-title" data-text="paused"></h1>
+      <form method="dialog">
+        <button value="resume" data-text="resume" autofocus></button>
+        <button value="restart" data-text="restart"></button>
+        <button value="quit" data-text="quit"></button>
+      </form>
+      <!-- Durante la pausa src/ui/pause.ts porta qui i pulsanti di #tools. -->
+    </dialog>
+    <div id="tools">
+      <div id="looks" role="group" data-label="graphics" title="G">
         <button value="hd">HD</button>
         <button value="cartoon">Cartoon</button>
         <button value="original">2001</button>
       </div>
       <button id="language"></button>
-      <button id="fullscreen" title="Full screen (F)" aria-label="Full screen">
+      <button id="fullscreen" title="F" data-label="fullscreen">
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
       </button>
     </div>

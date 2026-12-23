@@ -29,6 +29,12 @@ export class HenSounds {
     this.playing.start();
   }
 
+  /** Ferma il suono a metà, e lo riprende da lì. */
+  setPaused(paused: boolean): void {
+    const change = paused ? this.context.suspend() : this.context.resume();
+    change.catch((error) => console.error("Audio non disponibile", error));
+  }
+
   stop(): void {
     this.request++;
     this.playing?.stop();

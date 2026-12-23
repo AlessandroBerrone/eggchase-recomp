@@ -9,7 +9,7 @@
   <p align="center">
     <a href="https://alessandroberrone.github.io/eggchase-recomp/"><img src="https://img.shields.io/badge/▶_Play_now-in_your_browser-F97316?style=for-the-badge" alt="Play now in your browser" /></a>
     <a href="#-roadmap"><img src="https://img.shields.io/badge/🥚_Status-complete-16A34A?style=for-the-badge" alt="Status: complete" /></a>
-    <a href="#-roadmap"><img src="https://img.shields.io/badge/🗺️_Phases-8_of_8_done-0EA5E9?style=for-the-badge" alt="8 of 8 phases done" /></a>
+    <a href="#-roadmap"><img src="https://img.shields.io/badge/🗺️_Phases-9_of_9_done-0EA5E9?style=for-the-badge" alt="9 of 9 phases done" /></a>
   </p>
 
   <p align="center">
@@ -120,6 +120,35 @@ The remastered graphics, in the two styles you can switch between:
 
 </div>
 
+On a 21:9 screen the landscape fills the sides, and **Esc** opens the pause menu:
+
+<div align="center">
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wide-hd.jpg" alt="A match in the HD style on a 21:9 screen" />
+      <br /><sub><strong>HD</strong> at 21:9</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wide-2001.jpg" alt="A match with the 2001 graphics on a 21:9 screen" />
+      <br /><sub><strong>2001</strong> at 21:9</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/wide-cartoon.jpg" alt="A match in the cartoon style on a 21:9 screen" />
+      <br /><sub><strong>Cartoon</strong> at 21:9</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/pause.jpg" alt="The pause menu over a match" />
+      <br /><sub><strong>Pause menu</strong> at 16:9</sub>
+    </td>
+  </tr>
+</table>
+
+</div>
+
 These show the **original game** running in Ruffle, used as the reference for the recomp.
 
 <div align="center">
@@ -162,7 +191,8 @@ These show the **original game** running in Ruffle, used as the reference for th
 - 🖼️ **Three looks**: *HD*, *Cartoon* and the original *2001* graphics, switched with a button or the **G** key, even during a match. The choice is remembered.
 - 🔍 **Sharp at any size**, up to full screen on high-density displays.
 - 🐔 **Livelier hens**: they blink, flap and follow the falling egg with their eyes.
-- 🎞️ **Smooth motion** between the 25 game frames per second. Rules, odds and scoring do not change.
+- 🎞️ **Smooth at any refresh rate**: all three looks redraw on every screen refresh, at 60, 120, 144 Hz or more. The rules still run at 25 steps per second, so speed, odds and scoring do not change.
+- 🖥️ **Fills any screen**: 16:10, 16:9, 21:9 and beyond, with no black bars and no stretching. The landscape grows around the original 800×600 scene; in the 2001 look it continues mirrored.
 
 ### 🌐 3. Plays in the Browser
 - 🖱️ **Mouse or touch**: move the mouse, or drag a finger anywhere on the screen.
@@ -170,6 +200,7 @@ These show the **original game** running in Ruffle, used as the reference for th
 - ✈️ **Works offline** after the first visit.
 
 ### 🏆 4. Complete and Offline
+- ⏸️ **Pause menu**: resume, restart, quit, change graphics, language or full screen. The game also pauses by itself when you switch to another window.
 - 💾 **Local high scores**: the original sends name and score over HTTP to an external site, the recomp keeps the ten best on your computer.
 - 🔁 **Play again** straight from the high scores: the original had to be restarted.
 - 🌍 **English or German**: the game is translated into English, and the **DE** button brings back the original texts.
@@ -304,6 +335,7 @@ The format is described in [`src/extract/README.md`](src/extract/README.md) (in 
 | **Start a match** | Click **START** | Tap **START** |
 | **Hide the pointer while playing** | Untick *Show mouse pointer in game?* | n/a |
 | **Full screen** | Click the corner button or press **F** | Tap the corner button, where the browser allows it |
+| **Pause** | Press **Esc** or **P**, or click the corner button | Tap the corner button |
 | **Play again** | Click **Play again** under the high scores | Tap **Play again** |
 | **Switch graphics** | Click **HD**, **Cartoon** or **2001** in the corner, or press **G** | Tap **HD**, **Cartoon** or **2001** |
 | **Switch language** | Click **DE** or **EN** in the corner | Tap **DE** or **EN** |
@@ -320,7 +352,7 @@ eggchase-recomp/
 ├── src/extract/       # Resource extractor
 ├── src/game/          # Game rules and high scores, without graphics
 ├── src/render/        # Canvas 2D renderer: original graphics and, in remaster/, the new styles
-├── src/ui/            # End screen form, high scores and page style
+├── src/ui/            # End screen form, high scores, pause menu and page style
 ├── src/pwa/           # Icon, app manifest and offline support
 ├── src/audio.ts       # Hen sounds
 ├── src/main.ts        # Browser entry point
@@ -349,6 +381,7 @@ Each phase is a pull request and closes only when its check passes.
 - [x] **6. Web version**: playable from a link with mouse or touch, installable and offline.
 - [x] **7. Extras**: play again button and English translation.
 - [x] **8. Remaster**: every screen redrawn in two styles, with a switch.
+- [x] **9. Every screen**: full window and full screen in any format, pause menu, smooth motion in every look.
 
 ---
 

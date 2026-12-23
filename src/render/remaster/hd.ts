@@ -1,6 +1,7 @@
 import type { Kind } from "../../game/match.ts";
 import { clamp, eggPath, ellipse, lerp, mix, rgb, seeded, shade, type Context, type Rect, type Rgb, type SpriteCache } from "./draw.ts";
-import { BAR_Y, HEIGHT, WIDTH, type ButtonState, type Style } from "./scene.ts";
+import { HEIGHT } from "../viewport.ts";
+import { BAR_Y, LAND_LEFT, LAND_RIGHT, type ButtonState, type Style } from "./scene.ts";
 
 const FONT = "Rubik";
 const DISPLAY = "Lilita One";
@@ -8,7 +9,8 @@ type Egg = Exclude<Kind, "dropping">;
 
 /** Immagini preparate da `npm run bake`, con il riquadro che occupano. */
 export const BAKED = {
-  background: { x: 0, y: 0, width: WIDTH, height: HEIGHT },
+  /** Riempie da solo uno schermo 21:9; i più larghi continuano allo specchio. */
+  background: { x: -320, y: -120, width: 1440, height: 720 },
   body: { x: -48, y: 0, width: 96, height: 128 },
   wingLeft: { x: -20, y: -8, width: 40, height: 60 },
   wingRight: { x: -20, y: -8, width: 40, height: 60 },
@@ -287,19 +289,37 @@ export async function loadHighDefinition(): Promise<Style> {
   const sprite = (g: Context, cache: SpriteCache, name: BakedName) => cache.draw(g, name, BAKED[name], (context) => baked(context, name));
   // Ciuffi davanti agli oggetti, mossi dal vento.
   const random = seeded(8);
-  const blades = Array.from({ length: 210 }, () => ({ x: random() * WIDTH, y: 507 + random() * 5, height: 9 + random() * 15, lean: (random() - 0.5) * 8 }));
+  const blades = Array.from({ length: 588 }, () => ({ x: lerp(LAND_LEFT, LAND_RIGHT, random()), y: 507 + random() * 5, height: 9 + random() * 15, lean: (random() - 0.5) * 8 }));
+
+  const landscape = (g: Context, area: Rect) => {
+    const { x, y, width, height } = BAKED.background;
+    const image = images.background;
+    for (const edge of [x + 1, x + width - 1]) {
+      if (edge < area.x || edge > area.x + area.width) continue;
+      g.save();
+      g.translate(edge * 2, 0);
+      g.scale(-1, 1);
+      baked(g, "background");
+      g.restore();
+    }
+    baked(g, "background");
+    // Negli schermi alti la prima e l'ultima riga si allungano: cielo sereno e, sotto la barra, erba.
+    const bottom = y + height;
+    if (area.y < y) g.drawImage(image, 0, 1, image.width, 1, x, area.y, width, y - area.y + 1);
+    if (area.y + area.height > bottom) g.drawImage(image, 0, image.height - 2, image.width, 1, x, bottom - 1, width, area.y + area.height - bottom + 1);
+  };
 
   return {
-    layers: [{ still: "background", draw: (g) => baked(g, "background") }],
+    layers: [{ still: "background", draw: (g, _, area) => landscape(g, area) }],
     ink: "#f4f8ff",
     font: (size) => `600 ${size}px ${FONT}`,
-    wire(g) {
+    wire(g, { x: left, width }) {
       g.fillStyle = shade(g.createLinearGradient(0, 125, 0, 130), [0, "#8d949c"], [0.35, "#3a3f46"], [1, "#14161a"]);
-      g.fillRect(0, 125, WIDTH, 4.6);
+      g.fillRect(left, 125, width, 4.6);
       g.strokeStyle = "rgba(200,210,220,.35)";
       g.lineWidth = 0.7;
       g.beginPath();
-      for (let x = -4; x < WIDTH; x += 4) {
+      for (let x = Math.floor(left / 4) * 4; x < left + width; x += 4) {
         g.moveTo(x, 129);
         g.lineTo(x + 3, 125.5);
       }
@@ -351,9 +371,10 @@ export async function loadHighDefinition(): Promise<Style> {
       });
     },
     basketFront: (g, cache) => cache.draw(g, "basket-front", { x: -42, y: -38, width: 84, height: 76 }, basketWeave),
-    foreground(g, time) {
+    foreground(g, time, area) {
       g.lineWidth = 1.4;
       for (const { x, y, height, lean } of blades) {
+        if (x < area.x - 20 || x > area.x + area.width + 20) continue;
         const wind = Math.sin(time / 850 + x / 70) * height * 0.16;
         g.strokeStyle = shade(g.createLinearGradient(0, y, 0, y - height), [0, "#2c6a18"], [1, "#a9cf4a"]);
         g.beginPath();
@@ -367,11 +388,11 @@ export async function loadHighDefinition(): Promise<Style> {
       embossed(g, points < 0 ? `−${-points}` : `+${points}`, 0, 12, points === 1 ? 30 : 38, top, bottom);
     },
     countdown: (g, text) => embossed(g, text, 0, 45, 130, "#ffffff", "#ffc93c"),
-    bar(g, cache, { score, time, low, labels, caught }) {
+    bar(g, cache, { score, time, low, labels, caught }, area) {
       g.fillStyle = shade(g.createLinearGradient(0, BAR_Y, 0, HEIGHT), [0, "rgba(14,44,104,.86)"], [1, "rgba(6,20,58,.95)"]);
-      g.fillRect(0, BAR_Y, WIDTH, HEIGHT - BAR_Y);
+      g.fillRect(area.x, BAR_Y, area.width, area.y + area.height - BAR_Y);
       g.fillStyle = "rgba(170,210,255,.5)";
-      g.fillRect(0, BAR_Y, WIDTH, 1);
+      g.fillRect(area.x, BAR_Y, area.width, 1);
       write(g, labels.score, 26, 549, 14, "#a9c6ee");
       write(g, score, 26, 577, 27, "#ffffff");
       write(g, labels.time, 122, 549, 14, "#a9c6ee");
