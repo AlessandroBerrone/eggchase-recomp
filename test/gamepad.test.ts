@@ -42,6 +42,17 @@ test("gamepad: la levetta muove in proporzione, la croce accelera", () => {
   assert.equal(pads.read(pad([15]), 300).move, 1);
 });
 
+test("gamepad: L1 e L2 muovono a sinistra, R1 e R2 a destra, ma non nei menu", () => {
+  for (const [button, side] of [[4, -1], [6, -1], [5, 1], [7, 1]] as const) {
+    const pads = awake();
+    const input = pads.read(pad([button]), FRAME);
+    assert.equal(Math.sign(input.move), side);
+    assert.deepEqual([input.active, input.step, input.pressed], [true, undefined, []]);
+    assert.equal(pads.read(pad([button]), 300).move, side);
+  }
+  assert.equal(awake().read(pad([4, 5]), FRAME).move, 0);
+});
+
 test("gamepad: nei menu la direzione si ripete, ma solo dopo un'attesa", () => {
   const pads = awake();
   assert.equal(pads.read(pad([13]), FRAME).step, "down");

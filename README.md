@@ -202,7 +202,7 @@ These show the **original game** running in Ruffle, used as the reference for th
 
 ### 🌐 3. Plays in the Browser
 - 🖱️ **Mouse or touch**: move the mouse, or drag a finger anywhere on the screen.
-- 🕹️ **Gamepad**, on computers and phones: stick or D-pad for the basket, every menu included.
+- 🕹️ **Gamepad**, on computers and phones: stick, D-pad or shoulder buttons for the basket, every menu included.
 - 👆 **Your finger never hides the basket**: with the *Relative* touch control, the default, the basket moves as much as your finger does, wherever you touch. *Classic* keeps it right under the finger.
 - 🔄 **Always landscape on phones and tablets**: pressing START goes full screen and locks the orientation. Where the browser does not allow it, as on iPhone, the page itself turns sideways.
 - ⚡ **Light on phones**: the game runs at the full resolution of the screen, and what does not move is drawn once and reused.
@@ -359,7 +359,7 @@ Works on computers, phones and tablets, over USB or Bluetooth. Press any button 
 
 | Action | Xbox | PlayStation |
 | :--- | :--- | :--- |
-| **Move the basket** | Left stick or D-pad | Left stick or D-pad |
+| **Move the basket** | Left stick, D-pad, or **LB**/**LT** and **RB**/**RT** | Left stick, D-pad, or **L1**/**L2** and **R1**/**R2** |
 | **Move through the menus** | Left stick or D-pad | Left stick or D-pad |
 | **Choose** | **A** | **✕** |
 | **Back** | **B** | **○** |

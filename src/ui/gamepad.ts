@@ -19,13 +19,16 @@ export interface PadState { index: number; axes: readonly number[]; buttons: rea
 /** Posizioni dei tasti nella disposizione "standard": A è ✕ sui controller PlayStation, B è ○. */
 const BUTTONS: readonly [number, PadButton][] = [[0, "accept"], [1, "back"], [9, "pause"]];
 const CROSS: readonly [number, Direction][] = [[12, "up"], [13, "down"], [14, "left"], [15, "right"]];
+/** L1 e L2, R1 e R2: muovono il cesto come la croce, ma nei menu non fanno nulla. */
+const LEFT_SHOULDERS = [4, 6];
+const RIGHT_SHOULDERS = [5, 7];
 
 /** Una levetta a riposo non sta mai esattamente a zero. */
 const DEAD_ZONE = 0.2;
 /** Nei menu la levetta vale come la croce solo se spinta con decisione, e smette tornando un po' indietro. */
 const STICK_ON = 0.6;
 const STICK_OFF = 0.4;
-/** La croce non ha mezze misure: parte piano per gli aggiustamenti, poi accelera. */
+/** Croce e dorsali non hanno mezze misure: il cesto parte piano per gli aggiustamenti, poi accelera. */
 const CROSS_START = 0.35;
 const CROSS_RAMP_MS = 200;
 const REPEAT_DELAY_MS = 400;
@@ -55,7 +58,8 @@ export class Gamepads {
       const [x = 0, y = 0] = pad.axes;
       if (Math.abs(x) > Math.abs(stick)) stick = x;
       const cross = CROSS.filter(([index]) => pad.buttons[index]?.pressed).map(([, name]) => name);
-      side ||= Number(cross.includes("right")) - Number(cross.includes("left"));
+      const holds = (index: number) => pad.buttons[index]?.pressed;
+      side ||= Number(cross.includes("right") || RIGHT_SHOULDERS.some(holds)) - Number(cross.includes("left") || LEFT_SHOULDERS.some(holds));
       direction ??= cross[0] ?? this.stickDirection(x, y);
     }
     this.held = held;
