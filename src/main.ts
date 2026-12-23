@@ -12,8 +12,10 @@ import { Renderer } from "./render/renderer.ts";
 import { BUTTONS, FIELDS, OVER_FRAME } from "./render/stage.ts";
 import { BASKET_REACH, fitStage, MAX_RATIO, visibleArea, WIDTH } from "./render/viewport.ts";
 import { readSetting, writeSetting } from "./settings.ts";
+import { Gamepads, type Direction, type PadButton } from "./ui/gamepad.ts";
 import { applyLanguage, savedLanguage, type Language } from "./ui/language.ts";
 import { applyViewSize, lockLandscape, toView, viewSize } from "./ui/landscape.ts";
+import { moveFocus } from "./ui/navigation.ts";
 import { OptionsMenu } from "./ui/options.ts";
 import { ResultForm, ScoreTable } from "./ui/panels.ts";
 import { PauseMenu, ResumeCount } from "./ui/pause.ts";
@@ -21,6 +23,8 @@ import { CONTROLS, Drag, type Control } from "./ui/touch.ts";
 
 /** Dopo un blocco lungo del browser il gioco riprende da dov'era. */
 const MAX_LAG_MS = 250;
+/** Pixel dell'originale al secondo con la levetta a fondo: da una gallina all'altra più lontana in meno di una caduta. */
+const PAD_SPEED = 1100;
 
 const STILL = window.matchMedia("(prefers-reduced-motion: reduce)");
 /** Solo in alcuni browser: a schermo intero lascia al gioco il tasto Esc, che altrimenti fa uscire. */
@@ -45,6 +49,9 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   /** Al primo avvio il dito non copre il cesto. */
   let control: Control = CONTROLS.find((name) => name === savedControl) ?? "relative";
   const drag = new Drag();
+  const pads = new Gamepads();
+  /** Se l'ultimo comando è arrivato da un gamepad. */
+  let usingPad = false;
   let match = new Match();
   let sounds: HenSounds | undefined;
   let pointed: View["pointed"];
@@ -67,7 +74,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     return { fit, area: visibleArea(canvas.width, canvas.height, fit) };
   };
   const view = (): View => ({
-    area: surface().area, screen, match, showCursor, language, pointed, mouseX, mouseY,
+    area: surface().area, screen, match, showCursor, language, pointed, usingPad, mouseX, mouseY,
     time: STILL.matches ? 0 : time, progress: lag / TICK_MS,
   });
   const showOptions = () => options.update({ look: lookName, language, control, showCursor, fullscreen: document.fullscreenElement !== null });
@@ -91,6 +98,8 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     optionsButton.hidden = next !== "title";
     pauseButton.hidden = next !== "match";
     guardEscape();
+    pads.settle();
+    if (usingPad) select(titleOrCredits()?.initial);
   };
   const setLanguage = (next: Language) => {
     language = next;
@@ -132,7 +141,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     sounds.setPaused(false);
     lag = 0;
     // Il dito parte da dove vuole: il cesto lo aspetta al centro.
-    if (TOUCH.matches && control === "relative") mouseX = WIDTH / 2;
+    if (usingPad || (TOUCH.matches && control === "relative")) mouseX = WIDTH / 2;
     count.stop();
     show("match");
   };
@@ -160,6 +169,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     count.stop();
     sounds?.setPaused(true);
     menu.show();
+    pads.settle();
   };
   const render = () => {
     const ratio = pixelRatio() * quality.factor;
@@ -238,11 +248,93 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
 
   const toggleFullscreen = () => {
     const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-    change.catch((error) => console.error("Schermo intero non disponibile", error));
+    change.catch((error) => {
+      console.error("Schermo intero non disponibile", error);
+      // La casella nelle opzioni torna com'era.
+      showOptions();
+    });
   };
 
-  window.addEventListener("pointermove", (event) => point(event, event.buttons & 1 ? "down" : "over"));
-  window.addEventListener("pointerdown", (event) => point(event, "down"));
+  const setUsingPad = (next: boolean) => {
+    if (usingPad === next) return;
+    usingPad = next;
+    dirty = true;
+    document.documentElement.toggleAttribute("data-pad", next);
+    form.usePad(next);
+    if (next && !pointed && !options.open) select(titleOrCredits()?.initial);
+  };
+  /** Le schermate con pulsanti disegnati, che non possono avere il fuoco: qui i pulsanti si scorrono in ordine. */
+  const titleOrCredits = (): { initial: number; items: (number | HTMLElement)[] } | undefined => {
+    if (screen === "title") return { initial: BUTTONS.start, items: [BUTTONS.start, optionsButton, fullscreenButton].filter((item) => typeof item === "number" || !item.hidden) };
+    if (screen === "credits") return { initial: BUTTONS.close, items: [BUTTONS.mail, BUTTONS.website, BUTTONS.close] };
+    return undefined;
+  };
+  const select = (item: number | HTMLElement | undefined) => {
+    if (item === undefined) return;
+    if (typeof item === "number") {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      pointed = { button: item, state: "over" };
+    } else {
+      pointed = undefined;
+      item.focus();
+    }
+    dirty = true;
+  };
+  const padStep = (direction: Direction) => {
+    const drawn = titleOrCredits();
+    if (options.open) moveFocus(document.querySelector<HTMLElement>("#options")!, direction, page);
+    else if (menu.open) moveFocus(document.querySelector<HTMLElement>("#pause")!, direction, page);
+    else if (screen === "form") form.step(direction);
+    else if (screen === "highscores") moveFocus(document.body, direction, page);
+    else if (drawn) {
+      const { items, initial } = drawn;
+      const current = items.findIndex((item) => (typeof item === "number" ? item === pointed?.button : item === document.activeElement));
+      const next = current + (direction === "down" || direction === "right" ? 1 : -1);
+      select(current < 0 ? initial : items[next]);
+    }
+  };
+  const padPress = (button: PadButton) => {
+    const focused = document.activeElement;
+    if (options.open || menu.open) {
+      if (button === "accept") {
+        if (focused instanceof HTMLElement) focused.click();
+      } else if (options.open) options.close();
+      else menu.close();
+    } else if (screen === "match") {
+      if (button === "pause") pause();
+    } else if (screen === "form") form.press(button);
+    else if (screen === "title" && button === "pause") play();
+    else if (button === "back") return;
+    else if (pointed) press(pointed.button);
+    else if (focused instanceof HTMLButtonElement) focused.click();
+    else select(titleOrCredits()?.initial);
+  };
+  const readPads = (elapsed: number) => {
+    // Un'altra finestra in primo piano ha i suoi comandi.
+    if (!document.hasFocus()) return;
+    const input = pads.read(navigator.getGamepads?.() ?? [], elapsed);
+    // Il primo passo mostra soltanto dov'è la scelta, senza spostarla.
+    const waking = input.active && !usingPad;
+    if (input.active) setUsingPad(true);
+    for (const button of input.pressed) padPress(button);
+    if (screen === "match" && !menu.open) {
+      if (input.move) mouseX = Math.max(BASKET_REACH[0], Math.min(BASKET_REACH[1], mouseX + (input.move * PAD_SPEED * elapsed) / 1000));
+    } else if (input.step && !(waking && pointed)) padStep(input.step);
+  };
+
+  const unlockSound = () => {
+    if (!menu.open && !count.running) sounds?.unlock();
+  };
+  window.addEventListener("pointermove", (event) => {
+    setUsingPad(false);
+    point(event, event.buttons & 1 ? "down" : "over");
+  });
+  window.addEventListener("pointerdown", (event) => {
+    setUsingPad(false);
+    point(event, "down");
+  });
+  // Al tocco il permesso per l'audio arriva quando il dito si alza.
+  for (const type of ["pointerup", "keydown"]) window.addEventListener(type, unlockSound);
   window.addEventListener("pointerup", (event) => {
     point(event, "over");
     drag.release(event.pointerId);
@@ -273,6 +365,10 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     // Funziona anche durante la partita, quando i pulsanti sono nascosti.
     if (key === "g") void setLook(LOOKS[(LOOKS.indexOf(lookName) + 1) % LOOKS.length]!);
   });
+  // Batteria scarica o cavo staccato: chi stava giocando così non può più muovere il cesto.
+  window.addEventListener("gamepaddisconnected", () => {
+    if (usingPad) pause();
+  });
   window.addEventListener("resize", layout);
   document.addEventListener("fullscreenchange", () => {
     fullscreenButton.ariaPressed = String(document.fullscreenElement !== null);
@@ -294,6 +390,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   const loop = (now: number) => {
     const elapsed = Math.max(0, now - last);
     last = now;
+    readPads(Math.min(elapsed, MAX_LAG_MS));
     if (look.animates(screen) && !menu.open && quality.sample(elapsed)) dirty = true;
     if (count.running) {
       count.advance(elapsed);

@@ -35,6 +35,11 @@ export class HenSounds {
     change.catch((error) => console.error("Audio non disponibile", error));
   }
 
+  /** Con il gamepad la partita può iniziare prima che il browser permetta l'audio: si riprova al primo tocco o tasto. */
+  unlock(): void {
+    if (this.context.state === "suspended") this.setPaused(false);
+  }
+
   stop(): void {
     this.request++;
     this.playing?.stop();

@@ -24,7 +24,7 @@ export function applyViewSize({ width, height, turned }: ViewSize): void {
 }
 
 /** Dal punto toccato sullo schermo a quello nella pagina, che può essere ruotata. */
-export function toView({ clientX, clientY }: MouseEvent, { height, turned }: ViewSize): { x: number; y: number } {
+export function toView({ clientX, clientY }: Pick<MouseEvent, "clientX" | "clientY">, { height, turned }: ViewSize): { x: number; y: number } {
   return turned ? { x: clientY, y: height - clientX } : { x: clientX, y: clientY };
 }
 

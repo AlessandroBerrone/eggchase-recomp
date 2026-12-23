@@ -30,6 +30,10 @@ export class OptionsMenu {
     this.dialog.showModal();
   }
 
+  close(): void {
+    this.dialog.close();
+  }
+
   update(options: Options): void {
     for (const button of this.choices()) button.ariaPressed = String(button.value === options[this.nameOf(button)]);
     for (const hint of this.dialog.querySelectorAll<HTMLElement>("[data-control]")) hint.hidden = hint.dataset["control"] !== options.control;

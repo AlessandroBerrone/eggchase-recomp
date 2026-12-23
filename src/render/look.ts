@@ -2,7 +2,8 @@ import type { Match } from "../game/match.ts";
 import type { Language } from "../ui/language.ts";
 import type { Library } from "./library.ts";
 import { Renderer, type Box } from "./renderer.ts";
-import { creditsStage, highscoreStage, matchStage, titleStage, type Stage } from "./stage.ts";
+import { drawRing } from "./ring.ts";
+import { BUTTONS, creditsStage, highscoreStage, matchStage, titleStage, type Stage } from "./stage.ts";
 import { SpriteCache } from "./remaster/draw.ts";
 import { BASKET_REACH, HEIGHT, WIDTH } from "./viewport.ts";
 
@@ -18,6 +19,8 @@ export interface View {
   language: Language;
   /** Pulsante sotto il puntatore. */
   pointed?: { button: number; state: "over" | "down" } | undefined;
+  /** Si gioca con il gamepad: il pulsante scelto va segnato bene, perché non c'è un puntatore a indicarlo. */
+  usingPad?: boolean;
   /** Puntatore, in pixel dell'originale. */
   mouseX: number;
   mouseY: number;
@@ -75,6 +78,8 @@ export class OriginalLook implements Look {
     if (view.screen !== "match" || view.match.tick === 0) {
       this.surround(context, stage, area);
       this.renderer.draw(context, stage);
+      // Nel 2001 START non cambia sotto il puntatore; i pulsanti delle altre schermate si sottolineano da soli.
+      if (view.usingPad && view.pointed?.button === BUTTONS.start) drawRing(context, this.renderer.boxOf(BUTTONS.start, stage.frame), 0);
       return;
     }
     this.cache.use(context.getTransform().a, area);
