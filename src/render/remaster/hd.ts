@@ -1,7 +1,8 @@
 import type { Kind } from "../../game/match.ts";
-import { clamp, eggPath, ellipse, lerp, mix, rgb, seeded, shade, type Context, type Rect, type Rgb, type SpriteCache } from "./draw.ts";
+import { clamp, eggPath, ellipse, lerp, mix, rgb, seeded, shade, stepped, type Context, type Rect, type Rgb, type SpriteCache } from "./draw.ts";
+import { pixelRatio, TOUCH } from "../device.ts";
 import { HEIGHT } from "../viewport.ts";
-import { BAR_Y, LAND_LEFT, LAND_RIGHT, type ButtonState, type Style } from "./scene.ts";
+import { BAR_Y, LAND_LEFT, LAND_RIGHT, type ButtonState, type HenPose, type Style } from "./scene.ts";
 
 const FONT = "Rubik";
 const DISPLAY = "Lilita One";
@@ -15,7 +16,13 @@ export const BAKED = {
   wingLeft: { x: -20, y: -8, width: 40, height: 60 },
   wingRight: { x: -20, y: -8, width: 40, height: 60 },
 } as const satisfies Record<string, Rect>;
+/** Larghezza di un ciuffo d'erba e altezza delle sue radici. */
+const TUFT = 25;
+const ROOTS = 510;
 type BakedName = keyof typeof BAKED;
+/** Lo stesso sfondo per gli schermi alti fino a 1080 pixel: sul telefono quello per il 4K occuperebbe solo memoria. */
+const SMALL_BACKGROUND = new URL("./hd/background-small.webp", import.meta.url).href;
+const SMALL_HEIGHT = 1080;
 const FILES: Readonly<Record<BakedName, string>> = {
   background: new URL("./hd/background.webp", import.meta.url).href,
   body: new URL("./hd/body.webp", import.meta.url).href,
@@ -159,25 +166,50 @@ function basketWeave(g: Context): void {
 const LIDS = [8.2, 6.6, 7.6, 8.8, 7];
 const TILT = [0.06, -0.05, 0.1, 0, -0.09];
 
-function face(g: Context, index: number, laying: number, blink: number, lookX: number, lookY: number): void {
+/** Il viso, dal fondo: occhi, iridi che seguono l'uovo, palpebre con il becco. Solo le iridi si spostano: il resto si conserva già disegnato. */
+function face(g: Context, cache: SpriteCache, index: number, pose: HenPose): void {
+  const [laying, blink] = [stepped(pose.laying), stepped(pose.blink, 8)];
+  cache.draw(g, `eyes-${laying}`, { x: -20, y: 22, width: 40, height: 30 }, (context) => eyeballs(context, laying));
   for (const side of [-1, 1]) {
-    const [x, y, r] = [side * 7.3, 36, 7.4 + laying * 0.5];
+    const [x, y] = [side * 6.6 + pose.lookX * 2.6, 36.6 + lerp(pose.lookY * 2, -1.2, pose.laying)];
+    g.save();
+    g.translate(x, y);
+    cache.draw(g, `iris-${laying}`, { x: -5, y: -5, width: 10, height: 10 }, (context) => iris(context, laying));
+    g.restore();
+  }
+  cache.draw(g, `beak-${index}-${laying}-${blink}`, { x: -22, y: 22, width: 44, height: 52 }, (context) => lidsAndBeak(context, index, laying, blink));
+}
+
+const eyeRadius = (laying: number) => 7.4 + laying * 0.5;
+
+function eyeballs(g: Context, laying: number): void {
+  const [y, r] = [36, eyeRadius(laying)];
+  for (const side of [-1, 1]) {
+    const x = side * 7.3;
     g.fillStyle = "rgba(40,44,66,.45)";
     ellipse(g, x, y + 1, r + 1.6, r + 1.6);
     g.fill();
     g.fillStyle = shade(g.createRadialGradient(x - 2.4, y - 2.6, 1, x, y, r), [0, "#ffffff"], [0.7, "#f1eee2"], [1, "#b8b3a4"]);
     ellipse(g, x, y, r, r);
     g.fill();
-    const [px, py] = [x - side * 0.7 + lookX * 2.6, y + 0.6 + lerp(lookY * 2, -1.2, laying)];
-    g.fillStyle = shade(g.createRadialGradient(px, py + 1, 1, px, py, 4), [0, "#ffcb45"], [1, "#a45505"]);
-    ellipse(g, px, py, 3.9, 3.9);
-    g.fill();
-    g.fillStyle = "#0b0a0c";
-    ellipse(g, px, py, 2.3 - laying * 0.8, 2.3 - laying * 0.8);
-    g.fill();
-    g.fillStyle = "#ffffff";
-    ellipse(g, px - 1.5, py - 1.7, 1.05, 1.05);
-    g.fill();
+  }
+}
+
+function iris(g: Context, laying: number): void {
+  g.fillStyle = shade(g.createRadialGradient(0, 1, 1, 0, 0, 4), [0, "#ffcb45"], [1, "#a45505"]);
+  ellipse(g, 0, 0, 3.9, 3.9);
+  g.fill();
+  g.fillStyle = "#0b0a0c";
+  ellipse(g, 0, 0, 2.3 - laying * 0.8, 2.3 - laying * 0.8);
+  g.fill();
+  g.fillStyle = "#ffffff";
+  ellipse(g, -1.5, -1.7, 1.05, 1.05);
+  g.fill();
+}
+
+function lidsAndBeak(g: Context, index: number, laying: number, blink: number): void {
+  for (const side of [-1, 1]) {
+    const [x, y, r] = [side * 7.3, 36, eyeRadius(laying)];
     const lid = lerp(lerp(LIDS[index]!, 0, laying), 19, blink);
     if (lid > 1) {
       g.save();
@@ -272,11 +304,13 @@ const FACE: Readonly<Record<ButtonState, readonly [string, string]>> = {
 
 /** Il gioco del 2001 ridisegnato in alta definizione: stesso paesaggio, stesse galline pelose. */
 export async function loadHighDefinition(): Promise<Style> {
+  const height = Math.min(screen.width, screen.height) * pixelRatio();
+  const files = TOUCH.matches && height <= SMALL_HEIGHT ? { ...FILES, background: SMALL_BACKGROUND } : FILES;
   const images = {} as Record<BakedName, HTMLImageElement>;
   await Promise.all([
     ...(Object.keys(FILES) as BakedName[]).map(async (name) => {
       const image = new Image();
-      image.src = FILES[name];
+      image.src = files[name];
       await image.decode();
       images[name] = image;
     }),
@@ -291,6 +325,17 @@ export async function loadHighDefinition(): Promise<Style> {
   const random = seeded(8);
   const blades = Array.from({ length: 588 }, () => ({ x: lerp(LAND_LEFT, LAND_RIGHT, random()), y: 507 + random() * 5, height: 9 + random() * 15, lean: (random() - 0.5) * 8 }));
 
+  const tuft = (g: Context, i: number) => {
+    g.lineWidth = 1.4;
+    for (const { x, y, height, lean } of blades) {
+      if (Math.floor(x / TUFT) !== i) continue;
+      g.strokeStyle = shade(g.createLinearGradient(0, y, 0, y - height), [0, "#2c6a18"], [1, "#a9cf4a"]);
+      g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(x, y - height * 0.6, x + lean, y - height);
+      g.stroke();
+    }
+  };
   const landscape = (g: Context, area: Rect) => {
     const { x, y, width, height } = BAKED.background;
     const image = images.background;
@@ -325,11 +370,12 @@ export async function loadHighDefinition(): Promise<Style> {
       }
       g.stroke();
     },
-    hen(g, cache, index, { laying, blink, lookX, lookY }) {
+    hen(g, cache, index, pose) {
+      const { laying } = pose;
       g.translate(-1, 126);
       g.scale(1 + laying * 0.07, 1 - laying * 0.07);
       g.translate(0, -126);
-      legs(g);
+      cache.draw(g, "legs", { x: -20, y: 104, width: 40, height: 28 }, legs);
       sprite(g, cache, "body");
       for (const side of [-1, 1]) {
         g.save();
@@ -338,7 +384,7 @@ export async function loadHighDefinition(): Promise<Style> {
         sprite(g, cache, side < 0 ? "wingLeft" : "wingRight");
         g.restore();
       }
-      face(g, index, laying, blink, lookX, lookY);
+      face(g, cache, index, pose);
     },
     falling(g, cache, kind, speed, time) {
       const box = { x: -22, y: -26, width: 44, height: 52 };
@@ -371,16 +417,15 @@ export async function loadHighDefinition(): Promise<Style> {
       });
     },
     basketFront: (g, cache) => cache.draw(g, "basket-front", { x: -42, y: -38, width: 84, height: 76 }, basketWeave),
-    foreground(g, time, area) {
-      g.lineWidth = 1.4;
-      for (const { x, y, height, lean } of blades) {
-        if (x < area.x - 20 || x > area.x + area.width + 20) continue;
-        const wind = Math.sin(time / 850 + x / 70) * height * 0.16;
-        g.strokeStyle = shade(g.createLinearGradient(0, y, 0, y - height), [0, "#2c6a18"], [1, "#a9cf4a"]);
-        g.beginPath();
-        g.moveTo(x, y);
-        g.quadraticCurveTo(x, y - height * 0.6, x + lean + wind, y - height);
-        g.stroke();
+    foreground(g, time, area, cache) {
+      const last = Math.floor((area.x + area.width) / TUFT);
+      for (let i = Math.floor(area.x / TUFT); i <= last; i++) {
+        // Ogni ciuffo è già disegnato: il vento lo inclina, tenendo ferme le radici.
+        const wind = Math.sin(time / 850 + ((i + 0.5) * TUFT) / 70) * 0.16;
+        g.save();
+        g.transform(1, 0, -wind, 1, wind * ROOTS, 0);
+        cache.draw(g, `tuft-${i}`, { x: i * TUFT - 14, y: ROOTS - 28, width: TUFT + 28, height: 32 }, (context) => tuft(context, i));
+        g.restore();
       }
     },
     popup(g, points) {

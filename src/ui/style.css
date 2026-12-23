@@ -1,4 +1,8 @@
 html, body { height: 100%; margin: 0; background: #000; }
+:root { --safe-top: env(safe-area-inset-top, 0px); --safe-right: env(safe-area-inset-right, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+/* Telefono in verticale: tutta la pagina gira di un quarto, e con lei i bordi da evitare. Le misure le dà src/ui/landscape.ts. */
+:root[data-turned] { --safe-top: env(safe-area-inset-right, 0px); --safe-right: env(safe-area-inset-bottom, 0px); --safe-bottom: env(safe-area-inset-left, 0px); }
+:root[data-turned] body { position: fixed; inset: 0 auto auto 0; width: var(--view-width); height: var(--view-height); transform: translateX(var(--view-height)) rotate(90deg); transform-origin: 0 0; }
 /* Il dito può muovere il cesto anche fuori dal riquadro, senza scorrere o ingrandire la pagina. */
 body { display: grid; place-items: center; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 body > p { color: #fff; font: 16px sans-serif; }
@@ -33,11 +37,12 @@ body > p { color: #fff; font: 16px sans-serif; }
 #actions button { border: 0; padding: 4px; background: none; color: #fff; font: bold 20px Arial, Helvetica, sans-serif; cursor: pointer; }
 #actions span { color: #ffa800; }
 
-#tools { position: fixed; right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }
-#pause-button { position: fixed; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 44px; height: 44px; border: 0; padding: 10px; background: rgb(0 0 0 / 0.45); color: #fff; cursor: pointer; }
+#tools { position: fixed; right: max(8px, var(--safe-right)); bottom: max(8px, var(--safe-bottom)); display: flex; gap: 8px; }
+#pause-button { position: fixed; right: max(8px, var(--safe-right)); top: max(8px, var(--safe-top)); width: 44px; height: 44px; border: 0; padding: 10px; background: rgb(0 0 0 / 0.45); color: #fff; cursor: pointer; }
 #resuming { position: fixed; inset: 0; margin: auto; width: fit-content; height: fit-content; color: #fff; font: bold 140px/1 var(--font, Arial, Helvetica, sans-serif); text-shadow: 0 4px 16px rgb(0 0 0 / 0.8); pointer-events: none; }
 
-#pause { box-sizing: border-box; width: min(360px, 100vw - 24px); max-height: calc(100dvh - 16px); overflow: auto; overscroll-behavior: contain; border: 0; padding: 24px; background: var(--panel, rgb(0 0 0 / 0.85)); color: #fff; font: bold 18px/1.2 var(--font, Arial, Helvetica, sans-serif); text-align: center; cursor: default; }
+/* Sta sopra a tutto, fuori dalla pagina ruotata: si centra e gira da solo. */
+#pause { inset: 50% auto auto 50%; translate: -50% -50%; margin: 0; box-sizing: border-box; width: min(360px, var(--view-width) - 24px); max-width: none; max-height: calc(var(--view-height) - 16px); overflow: auto; overscroll-behavior: contain; border: 0; padding: 24px; background: var(--panel, rgb(0 0 0 / 0.85)); color: #fff; font: bold 18px/1.2 var(--font, Arial, Helvetica, sans-serif); text-align: center; cursor: default; }
 #pause::backdrop { background: rgb(0 0 0 / 0.45); }
 #pause h1 { margin: 0 0 18px; color: var(--accent, #ffa800); font-size: 34px; line-height: 1; }
 #pause form { display: grid; gap: 10px; }
@@ -47,11 +52,12 @@ body > p { color: #fff; font: 16px sans-serif; }
 #pause form button[value="resume"]:hover { filter: brightness(1.12); }
 #pause #tools { position: static; justify-content: center; margin-top: 18px; }
 /* Telefono in orizzontale: poco spazio in altezza. */
-@media (max-height: 420px) {
-  #pause { width: min(560px, 100vw - 24px); padding: 14px 18px; }
-  #pause h1 { margin-bottom: 10px; font-size: 26px; }
-  #pause form { grid-template-columns: repeat(3, 1fr); }
-  #pause #tools { margin-top: 12px; }
+:root[data-turned] #pause { rotate: 90deg; }
+:root[data-short] {
+  & #pause { width: min(560px, var(--view-width) - 24px); padding: 14px 18px; }
+  & #pause h1 { margin-bottom: 10px; font-size: 26px; }
+  & #pause form { grid-template-columns: repeat(3, 1fr); }
+  & #pause #tools { margin-top: 12px; }
 }
 #tools button { min-width: 44px; height: 44px; border: 0; padding: 8px; background: rgb(0 0 0 / 0.5); color: #fff; font: bold 16px/24px Arial, Helvetica, sans-serif; cursor: pointer; }
 #tools #fullscreen[aria-pressed="true"] { background: #ffa800; color: #000; }

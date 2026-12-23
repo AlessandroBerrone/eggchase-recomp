@@ -24,6 +24,9 @@ export function shade(gradient: CanvasGradient, ...stops: readonly (readonly [nu
   return gradient;
 }
 
+/** Arrotonda un valore da 0 a 1 a pochi passi: così i disegni da conservare sono pochi. */
+export const stepped = (value: number, steps = 12): number => Math.round(value * steps) / steps;
+
 export function ellipse(g: Context, x: number, y: number, rx: number, ry: number, rotation = 0): void {
   g.beginPath();
   g.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
@@ -44,30 +47,55 @@ export function eggPath(g: Context, x: number, y: number, size: number): void {
 /** Disegna da fermo una volta sola e poi copia; si azzera quando cambia lo schermo. */
 export class SpriteCache {
   private readonly sprites = new Map<string, HTMLCanvasElement>();
+  private readonly latest = new Map<string, { key: string; sprite: HTMLCanvasElement }>();
   private scale = 0;
-  private area = "";
+  private area: Rect = { x: 0, y: 0, width: 0, height: 0 };
 
   /** Da chiamare a ogni disegno, con la scala da pixel dell'originale a pixel del canvas e la parte visibile. */
   use(scale: number, area: Rect): void {
-    const key = Object.values(area).join();
-    if (scale !== this.scale || key !== this.area) this.sprites.clear();
+    const { x, y, width, height } = this.area;
+    if (scale !== this.scale || area.x !== x || area.y !== y || area.width !== width || area.height !== height) {
+      this.sprites.clear();
+      this.latest.clear();
+    }
     this.scale = scale;
-    this.area = key;
+    this.area = area;
   }
 
   draw(g: Context, key: string, { x, y, width, height }: Rect, paint: (g: Context) => void): void {
     let sprite = this.sprites.get(key);
     if (!sprite) {
       sprite = document.createElement("canvas");
-      sprite.width = Math.max(1, Math.round(width * this.scale));
-      sprite.height = Math.max(1, Math.round(height * this.scale));
-      const context = sprite.getContext("2d")!;
-      context.imageSmoothingQuality = "high";
-      context.scale(sprite.width / width, sprite.height / height);
-      context.translate(-x, -y);
-      paint(context);
+      this.paint(sprite, { x, y, width, height }, paint);
       this.sprites.set(key, sprite);
     }
     g.drawImage(sprite, x, y, width, height);
+  }
+
+  /** Per ciò che cambia ogni tanto, come i contatori: tiene solo l'ultima versione. Il riquadro è nelle coordinate della scena. */
+  drawLatest(g: Context, slot: string, key: string, rect: Rect, paint: (g: Context) => void): void {
+    const { scale, area } = this;
+    // Sui pixel interi dello schermo, altrimenti i testi si sfocano.
+    const snap = (value: number, from: number) => from + Math.round((value - from) * scale) / scale;
+    const [x, y] = [snap(rect.x, area.x), snap(rect.y, area.y)];
+    const box = { x, y, width: snap(rect.x + rect.width, area.x) - x, height: snap(rect.y + rect.height, area.y) - y };
+    let entry = this.latest.get(slot);
+    if (entry?.key !== key) {
+      entry = { key, sprite: entry?.sprite ?? document.createElement("canvas") };
+      this.paint(entry.sprite, box, paint);
+      this.latest.set(slot, entry);
+    }
+    g.drawImage(entry.sprite, box.x, box.y, box.width, box.height);
+  }
+
+  private paint(sprite: HTMLCanvasElement, { x, y, width, height }: Rect, paint: (g: Context) => void): void {
+    // Assegnare le misure svuota anche il canvas.
+    sprite.width = Math.max(1, Math.round(width * this.scale));
+    sprite.height = Math.max(1, Math.round(height * this.scale));
+    const context = sprite.getContext("2d")!;
+    context.imageSmoothingQuality = "high";
+    context.scale(sprite.width / width, sprite.height / height);
+    context.translate(-x, -y);
+    paint(context);
   }
 }

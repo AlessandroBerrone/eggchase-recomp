@@ -4,12 +4,15 @@ import { HenSounds } from "./audio.ts";
 import { Highscores } from "./game/highscores.ts";
 import { Match, TICK_MS } from "./game/match.ts";
 import { loadLibrary } from "./render/library.ts";
+import { pixelRatio, TOUCH } from "./render/device.ts";
 import type { Look, Screen, View } from "./render/look.ts";
 import { LookLoader, LOOKS, savedLook, saveLook, type LookName } from "./render/looks.ts";
+import { Quality } from "./render/quality.ts";
 import { Renderer } from "./render/renderer.ts";
 import { BUTTONS, FIELDS, OVER_FRAME } from "./render/stage.ts";
 import { fitStage, MAX_RATIO, visibleArea } from "./render/viewport.ts";
 import { applyLanguage, savedLanguage, type Language } from "./ui/language.ts";
+import { applyViewSize, lockLandscape, toView, viewSize } from "./ui/landscape.ts";
 import { ResultForm, ScoreTable } from "./ui/panels.ts";
 import { PauseMenu, ResumeCount } from "./ui/pause.ts";
 
@@ -26,7 +29,7 @@ const tools = document.querySelector<HTMLElement>("#tools")!;
 const languageButton = document.querySelector<HTMLButtonElement>("#language")!;
 const fullscreenButton = document.querySelector<HTMLButtonElement>("#fullscreen")!;
 const pauseButton = document.querySelector<HTMLButtonElement>("#pause-button")!;
-const context = canvas.getContext("2d")!;
+const context = canvas.getContext("2d", { alpha: false })!;
 
 const lookButtons = [...document.querySelectorAll<HTMLButtonElement>("#looks button")];
 
@@ -50,6 +53,10 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   let last = performance.now();
   let lag = 0;
   let dirty = true;
+  /** Le misure della pagina, da `layout`: chiederle al browser a ogni fotogramma costa. */
+  let page = viewSize();
+  let stageWidth = page.width;
+  const quality = new Quality();
 
   const surface = () => {
     const fit = fitStage(canvas.width, canvas.height);
@@ -104,6 +111,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     }
   };
   const play = () => {
+    void lockLandscape();
     match = new Match(undefined, performance.now());
     sounds ??= newSounds();
     sounds.setPaused(false);
@@ -129,8 +137,8 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     menu.show();
   };
   const render = () => {
-    const { width, height } = canvas.getBoundingClientRect();
-    const [pixelWidth, pixelHeight] = [Math.round(width * window.devicePixelRatio), Math.round(height * window.devicePixelRatio)];
+    const ratio = pixelRatio() * quality.factor;
+    const [pixelWidth, pixelHeight] = [Math.round(stageWidth * ratio), Math.round(page.height * ratio)];
     // Assegnare le dimensioni svuota il canvas e costa: solo quando cambiano.
     if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
     if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
@@ -139,11 +147,11 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     look.draw(context, view());
   };
   const layout = () => {
-    // Non window.innerWidth: sul telefono si allarga insieme al contenuto, e il gioco resterebbe tagliato.
-    const { clientWidth, clientHeight } = document.documentElement;
-    const width = Math.min(clientWidth, clientHeight * MAX_RATIO);
-    const { scale, left, top } = fitStage(width, clientHeight);
-    Object.assign(stage.style, { width: `${width}px`, height: `${clientHeight}px` });
+    page = viewSize();
+    applyViewSize(page);
+    stageWidth = Math.min(page.width, page.height * MAX_RATIO);
+    const { scale, left, top } = fitStage(stageWidth, page.height);
+    Object.assign(stage.style, { width: `${stageWidth}px`, height: `${page.height}px` });
     // Per i campi e la classifica, che la pagina mette sopra il disegno.
     for (const [name, value] of [["--scale", String(scale)], ["--left", `${left}px`], ["--top", `${top}px`]] as const) {
       stage.style.setProperty(name, value);
@@ -184,10 +192,10 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     }
   };
   const point = (event: MouseEvent, state: "over" | "down") => {
-    const box = canvas.getBoundingClientRect();
-    const { scale, left, top } = fitStage(box.width, box.height);
-    mouseX = (event.clientX - box.left - left) / scale;
-    mouseY = (event.clientY - box.top - top) / scale;
+    const { x, y } = toView(event, page);
+    const { scale, left, top } = fitStage(stageWidth, page.height);
+    mouseX = (x - (page.width - stageWidth) / 2 - left) / scale;
+    mouseY = (y - top) / scale;
     if (screen !== "title" && screen !== "credits") return;
     const button = event.target === canvas ? look.buttonAt(context, view(), mouseX, mouseY) : undefined;
     if (button !== pointed?.button || state !== pointed?.state) dirty = true;
@@ -238,7 +246,10 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     layout();
   });
   // Chi passa ad altro non deve perdere la partita.
-  window.addEventListener("blur", pause);
+  window.addEventListener("blur", () => {
+    // Al tocco basta l'evento qui sotto: passare a schermo intero può togliere il fuoco per un attimo.
+    if (!TOUCH.matches) pause();
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pause();
   });
@@ -246,6 +257,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   const loop = (now: number) => {
     const elapsed = Math.max(0, now - last);
     last = now;
+    if (look.animates(screen) && !menu.open && quality.sample(elapsed)) dirty = true;
     if (count.running) {
       count.advance(elapsed);
       if (!count.running) sounds?.setPaused(false);

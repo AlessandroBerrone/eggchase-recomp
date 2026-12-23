@@ -25,6 +25,8 @@ export interface Stage {
   hidden?: readonly number[];
   /** Disegna solo questi elementi del fotogramma principale. */
   only?: readonly number[];
+  /** Disegna solo gli elementi del fotogramma principale da una profondità, inclusa, a un'altra, esclusa. */
+  depths?: readonly [from: number, to: number] | undefined;
   /** Mostra le traduzioni al posto dei testi tedeschi. */
   english?: boolean;
 }

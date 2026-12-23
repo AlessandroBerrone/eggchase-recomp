@@ -3,6 +3,7 @@ import type { Language } from "../ui/language.ts";
 import type { Library } from "./library.ts";
 import { Renderer, type Box } from "./renderer.ts";
 import { creditsStage, highscoreStage, matchStage, titleStage, type Stage } from "./stage.ts";
+import { SpriteCache } from "./remaster/draw.ts";
 import { HEIGHT, WIDTH } from "./viewport.ts";
 
 export type Screen = "title" | "match" | "form" | "highscores" | "credits";
@@ -45,9 +46,19 @@ const STRIP = 80;
 /** Sugli schermi larghi il cesto si ferma prima dei bordi del quadro, dove verrebbe tagliato. */
 const BASKET_REACH = [36, 745] as const;
 
+/** Una parte del fotogramma principale, per profondità. Quelle ferme si conservano già disegnate, dall'altezza `top` in giù. */
+interface Slice { depths: readonly [number, number]; top?: number; text?: boolean }
+/** Durante la partita: paesaggio, contatori, poi tutto ciò che si muove. */
+const PLAY_SLICES: readonly Slice[] = [{ depths: [0, 11], top: 0 }, { depths: [11, 22], top: 500, text: true }, { depths: [22, Infinity] }];
+/** Conto alla rovescia: le cifre stanno fra il cielo e il prato. */
+const COUNTDOWN_SLICES: readonly Slice[] = [{ depths: [0, 7], top: 0 }, { depths: [7, 11] }, { depths: [11, 26], top: 370, text: true }, { depths: [26, Infinity] }];
+/** Nell'ultimo fotogramma del conto gli elementi sono già disposti come in partita. */
+const COUNTDOWN_END = 101;
+
 /** La grafica del 2001, disegnata dalle risorse estratte. Oltre i bordi il paesaggio continua allo specchio. */
 export class OriginalLook implements Look {
   private readonly renderer: Renderer;
+  private readonly cache = new SpriteCache();
   private readonly sheets = new Map<string, HTMLCanvasElement>();
   private sheetScale = 0;
 
@@ -62,8 +73,26 @@ export class OriginalLook implements Look {
 
   draw(context: CanvasRenderingContext2D, view: View): void {
     const stage = this.stage(view);
-    this.surround(context, stage, view.area);
-    this.renderer.draw(context, stage);
+    const { area } = view;
+    if (view.screen !== "match" || view.match.tick === 0) {
+      this.surround(context, stage, area);
+      this.renderer.draw(context, stage);
+      return;
+    }
+    this.cache.use(context.getTransform().a, area);
+    const countdown = stage.frame < COUNTDOWN_END;
+    (countdown ? COUNTDOWN_SLICES : PLAY_SLICES).forEach(({ depths, top, text }, i) => {
+      if (top === undefined) {
+        this.renderer.draw(context, { ...stage, depths });
+        return;
+      }
+      const key = `${countdown}${text ? JSON.stringify([stage.text, stage.english]) : ""}`;
+      const rect = i === 0 ? area : { x: 0, y: top, width: WIDTH, height: HEIGHT - top };
+      this.cache.drawLatest(context, `slice-${i}`, key, rect, (g) => {
+        if (i === 0) this.surround(g, stage, area);
+        this.renderer.draw(g, { ...stage, tween: undefined, depths });
+      });
+    });
   }
 
   private surround(g: CanvasRenderingContext2D, stage: Stage, { x, y, height }: Box): void {
