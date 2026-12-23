@@ -1,11 +1,13 @@
+import "@fontsource/lilita-one/latin-400.css";
+import "@fontsource/rubik/latin-600.css";
 import { HenSounds } from "./audio.ts";
 import { Highscores } from "./game/highscores.ts";
 import { Match, TICK_MS } from "./game/match.ts";
 import { loadLibrary } from "./render/library.ts";
+import type { Look, Screen, View } from "./render/look.ts";
+import { LookLoader, LOOKS, savedLook, saveLook, type LookName } from "./render/looks.ts";
 import { Renderer } from "./render/renderer.ts";
-import {
-  BUTTONS, creditsStage, FIELDS, highscoreStage, matchStage, OVER_FRAME, titleStage, type Stage,
-} from "./render/stage.ts";
+import { BUTTONS, FIELDS, OVER_FRAME } from "./render/stage.ts";
 import { applyLanguage, savedLanguage, type Language } from "./ui/language.ts";
 import { ResultForm, ScoreTable } from "./ui/panels.ts";
 
@@ -14,6 +16,7 @@ const HEIGHT = 600;
 /** Dopo una pausa lunga, per esempio una scheda nascosta, il gioco riprende da dov'era. */
 const MAX_LAG_MS = 250;
 
+const STILL = window.matchMedia("(prefers-reduced-motion: reduce)");
 const FILLS_SCREEN = window.matchMedia("(display-mode: fullscreen), (display-mode: standalone), (pointer: coarse)");
 
 const canvas = document.querySelector("canvas")!;
@@ -22,33 +25,30 @@ const languageButton = document.querySelector<HTMLButtonElement>("#language")!;
 const fullscreenButton = document.querySelector<HTMLButtonElement>("#fullscreen")!;
 const context = canvas.getContext("2d")!;
 
-type Screen = "title" | "match" | "form" | "highscores" | "credits";
+const lookButtons = [...document.querySelectorAll<HTMLButtonElement>("#looks button")];
 
-function start(renderer: Renderer, newSounds: () => HenSounds): void {
-  const storage = openStorage();
+interface Setup { renderer: Renderer; looks: LookLoader; look: Look; lookName: LookName; storage: Storage | undefined; newSounds: () => HenSounds }
+
+function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): void {
   const highscores = new Highscores(storage);
   let language = savedLanguage(storage);
   let screen: Screen = "title";
   let showCursor = true;
   let match = new Match();
   let sounds: HenSounds | undefined;
-  let pointed: Stage["pointed"];
+  let pointed: View["pointed"];
   /** Posizione in classifica dell'ultima partita. */
   let latest: number | undefined;
   let mouseX = 0;
+  let mouseY = 0;
   let last = performance.now();
   let lag = 0;
   let dirty = true;
 
-  const stage = (): Stage => ({ ...originalStage(), pointed, english: language === "en" });
-  const originalStage = (): Stage => {
-    switch (screen) {
-      case "title": return titleStage(showCursor);
-      case "highscores": return highscoreStage();
-      case "credits": return creditsStage();
-      default: return matchStage(match);
-    }
-  };
+  const view = (): View => ({
+    screen, match, showCursor, language, pointed, mouseX, mouseY,
+    time: STILL.matches ? 0 : performance.now(), progress: lag / TICK_MS,
+  });
   const show = (next: Screen) => {
     screen = next;
     pointed = undefined;
@@ -64,6 +64,26 @@ function start(renderer: Renderer, newSounds: () => HenSounds): void {
     languageButton.title = languageButton.ariaLabel = language === "en" ? "Original German texts" : "English texts";
     dirty = true;
   };
+  const showLook = () => {
+    document.documentElement.dataset["look"] = lookName;
+    for (const button of lookButtons) button.ariaPressed = String(button.value === lookName);
+    dirty = true;
+  };
+  const setLook = async (next: LookName) => {
+    lookName = next;
+    try {
+      const loaded = await looks.get(next);
+      // Nel frattempo si può averne scelto un altro.
+      if (lookName !== next) return;
+      look = loaded;
+      pointed = undefined;
+      saveLook(next, storage);
+      showLook();
+    } catch (error) {
+      console.error("Stile non caricato", error);
+      if (lookName === next) lookName = LOOKS.find((name) => name === document.documentElement.dataset["look"])!;
+    }
+  };
   const play = () => {
     match = new Match(undefined, performance.now());
     sounds ??= newSounds();
@@ -72,13 +92,17 @@ function start(renderer: Renderer, newSounds: () => HenSounds): void {
   };
   const render = () => {
     const { width, height } = canvas.getBoundingClientRect();
-    canvas.width = Math.round(width * window.devicePixelRatio);
-    canvas.height = Math.round(height * window.devicePixelRatio);
+    const [pixelWidth, pixelHeight] = [Math.round(width * window.devicePixelRatio), Math.round(height * window.devicePixelRatio)];
+    // Assegnare le dimensioni svuota il canvas e costa: solo quando cambiano.
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
     context.setTransform(canvas.width / WIDTH, 0, 0, canvas.height / HEIGHT, 0, 0);
-    renderer.draw(context, stage());
+    look.draw(context, view());
   };
   const layout = () => {
-    const fit = Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT);
+    // Non window.innerWidth: sul telefono si allarga insieme al contenuto, e il gioco resterebbe tagliato.
+    const { clientWidth, clientHeight } = document.documentElement;
+    const fit = Math.min(clientWidth / WIDTH, clientHeight / HEIGHT);
     // In finestra il gioco resta a grandezza naturale; a schermo intero, installato o al tocco riempie lo schermo.
     const fill = document.fullscreenElement !== null || FILLS_SCREEN.matches;
     document.documentElement.style.setProperty("--scale", String(fill ? fit : Math.min(1, fit)));
@@ -120,9 +144,9 @@ function start(renderer: Renderer, newSounds: () => HenSounds): void {
   const point = (event: MouseEvent, state: "over" | "down") => {
     const box = canvas.getBoundingClientRect();
     mouseX = ((event.clientX - box.left) * WIDTH) / box.width;
+    mouseY = ((event.clientY - box.top) * HEIGHT) / box.height;
     if (screen !== "title" && screen !== "credits") return;
-    const y = ((event.clientY - box.top) * HEIGHT) / box.height;
-    const button = event.target === canvas ? renderer.buttonAt(context, stage(), mouseX, y) : undefined;
+    const button = event.target === canvas ? look.buttonAt(context, view(), mouseX, mouseY) : undefined;
     if (button !== pointed?.button || state !== pointed?.state) dirty = true;
     pointed = button === undefined ? undefined : { button, state };
     canvas.style.cursor = button === undefined ? "default" : "pointer";
@@ -144,12 +168,16 @@ function start(renderer: Renderer, newSounds: () => HenSounds): void {
     setLanguage(language === "en" ? "de" : "en");
     if (screen === "highscores") table.show(highscores.list(), latest, language);
   });
+  for (const button of lookButtons) button.addEventListener("click", () => void setLook(button.value as LookName));
   fullscreenButton.hidden = !document.fullscreenEnabled;
   fullscreenButton.addEventListener("click", toggleFullscreen);
   window.addEventListener("keydown", (event) => {
     const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
-    if (typing || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.key.toLowerCase() !== "f") return;
-    if (document.fullscreenEnabled) toggleFullscreen();
+    if (typing || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (key === "f" && document.fullscreenEnabled) toggleFullscreen();
+    // Funziona anche durante la partita, quando i pulsanti sono nascosti.
+    if (key === "g") void setLook(LOOKS[(LOOKS.indexOf(lookName) + 1) % LOOKS.length]!);
   });
   window.addEventListener("resize", layout);
   document.addEventListener("fullscreenchange", () => {
@@ -172,13 +200,14 @@ function start(renderer: Renderer, newSounds: () => HenSounds): void {
         }
       }
     }
-    if (dirty) {
+    if (dirty || look.animated) {
       dirty = false;
       render();
     }
     requestAnimationFrame(loop);
   };
   setLanguage(language);
+  showLook();
   show("title");
   layout();
   requestAnimationFrame(loop);
@@ -195,7 +224,13 @@ function openStorage(): Storage | undefined {
 
 try {
   const library = await loadLibrary();
-  start(new Renderer(library), () => new HenSounds(library.movie));
+  const storage = openStorage();
+  const looks = new LookLoader(library);
+  const lookName = savedLook(storage);
+  start({
+    renderer: new Renderer(library), looks, look: await looks.get(lookName), lookName, storage,
+    newSounds: () => new HenSounds(library.movie),
+  });
 } catch (error) {
   console.error(error);
   const message = document.createElement("p");
