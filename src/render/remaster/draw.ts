@@ -69,7 +69,7 @@ export class SpriteCache {
       this.paint(sprite, { x, y, width, height }, paint);
       this.sprites.set(key, sprite);
     }
-    g.drawImage(sprite, x, y, width, height);
+    this.copy(g, sprite, { x, y, width, height });
   }
 
   /** Per ciò che cambia ogni tanto, come i contatori: tiene solo l'ultima versione. Il riquadro è nelle coordinate della scena. */
@@ -85,7 +85,24 @@ export class SpriteCache {
       this.paint(entry.sprite, box, paint);
       this.latest.set(slot, entry);
     }
-    g.drawImage(entry.sprite, box.x, box.y, box.width, box.height);
+    this.copy(g, entry.sprite, box);
+  }
+
+  /**
+   * Se il riquadro cade sui pixel interi li copia uno a uno. Con le coordinate della scena basta un errore di
+   * arrotondamento perché il browser ricalcoli ogni pixel, e gli sfondi grandi quanto lo schermo costerebbero il triplo.
+   */
+  private copy(g: Context, sprite: HTMLCanvasElement, { x, y, width, height }: Rect): void {
+    const { a, b, c, d, e, f } = g.getTransform();
+    const [left, top] = [a * x + e, d * y + f];
+    const whole = (value: number, target: number) => Math.abs(value - target) < 0.01;
+    if (b === 0 && c === 0 && whole(left, Math.round(left)) && whole(top, Math.round(top))
+      && whole(a * width, sprite.width) && whole(d * height, sprite.height)) {
+      g.save();
+      g.setTransform(1, 0, 0, 1, Math.round(left), Math.round(top));
+      g.drawImage(sprite, 0, 0);
+      g.restore();
+    } else g.drawImage(sprite, x, y, width, height);
   }
 
   private paint(sprite: HTMLCanvasElement, { x, y, width, height }: Rect, paint: (g: Context) => void): void {

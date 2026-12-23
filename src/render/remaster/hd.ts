@@ -1,6 +1,6 @@
 import type { Kind } from "../../game/match.ts";
 import { clamp, eggPath, ellipse, lerp, mix, rgb, seeded, shade, stepped, type Context, type Rect, type Rgb, type SpriteCache } from "./draw.ts";
-import { pixelRatio, TOUCH } from "../device.ts";
+import { TOUCH } from "../device.ts";
 import { HEIGHT } from "../viewport.ts";
 import { BAR_Y, LAND_LEFT, LAND_RIGHT, type ButtonState, type HenPose, type Style } from "./scene.ts";
 
@@ -20,9 +20,10 @@ export const BAKED = {
 const TUFT = 25;
 const ROOTS = 510;
 type BakedName = keyof typeof BAKED;
-/** Lo stesso sfondo per gli schermi alti fino a 1080 pixel: sul telefono quello per il 4K occuperebbe solo memoria. */
+/** Lo stesso sfondo a 1080 pixel di altezza: su quasi tutti i telefoni quello per il 4K occuperebbe solo memoria. */
 const SMALL_BACKGROUND = new URL("./hd/background-small.webp", import.meta.url).href;
-const SMALL_HEIGHT = 1080;
+/** Un po' di margine: le misure della pagina sono arrotondate. */
+const SMALL_HEIGHT = 1100;
 const FILES: Readonly<Record<BakedName, string>> = {
   background: new URL("./hd/background.webp", import.meta.url).href,
   body: new URL("./hd/body.webp", import.meta.url).href,
@@ -304,7 +305,7 @@ const FACE: Readonly<Record<ButtonState, readonly [string, string]>> = {
 
 /** Il gioco del 2001 ridisegnato in alta definizione: stesso paesaggio, stesse galline pelose. */
 export async function loadHighDefinition(): Promise<Style> {
-  const height = Math.min(screen.width, screen.height) * pixelRatio();
+  const height = Math.min(screen.width, screen.height) * window.devicePixelRatio;
   const files = TOUCH.matches && height <= SMALL_HEIGHT ? { ...FILES, background: SMALL_BACKGROUND } : FILES;
   const images = {} as Record<BakedName, HTMLImageElement>;
   await Promise.all([
