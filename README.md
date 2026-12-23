@@ -189,7 +189,7 @@ These show the **original game** running in Ruffle, used as the reference for th
 
 ### 🎨 2. Remastered Graphics
 - 🖼️ **Three looks**: *HD*, *Cartoon* and the original *2001* graphics, switched with a button or the **G** key, even during a match. The choice is remembered.
-- 🔍 **Sharp at any size**, up to full screen on high-density displays.
+- 🔍 **Drawn at the native resolution of your screen**, up to 4K (3840×2160). *HD* and *Cartoon* stay sharp; the *2001* look enlarges the original 800×600 images.
 - 🐔 **Livelier hens**: they blink, flap and follow the falling egg with their eyes.
 - 🎞️ **Smooth at any refresh rate**: all three looks redraw on every screen refresh, at 60, 120, 144 Hz or more. The rules still run at 25 steps per second, so speed, odds and scoring do not change.
 - 🖥️ **Fills any screen**: 16:10, 16:9, 21:9 and beyond, with no black bars and no stretching. The landscape grows around the original 800×600 scene; in the 2001 look it continues mirrored.

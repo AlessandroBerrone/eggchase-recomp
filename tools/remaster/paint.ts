@@ -1,8 +1,8 @@
 import { clamp, ellipse, lerp, mix, rgb, seeded, shade, type Context, type Rgb } from "../../src/render/remaster/draw.ts";
 import { BAKED } from "../../src/render/remaster/hd.ts";
 
-/** Pixel dell'immagine per ogni pixel dell'originale. */
-const SCENE_SCALE = 3;
+/** Pixel dell'immagine per ogni pixel dell'originale. Con 3.6 lo sfondo è nitido fino al 4K: 2160 pixel per 600. */
+const SCENE_SCALE = 3.6;
 const HEN_SCALE = 5;
 const HORIZON = 440;
 const { x: LEFT, y: TOP, width: SPAN } = BAKED.background;
