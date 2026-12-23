@@ -16,12 +16,16 @@ body > p { color: #fff; font: 16px sans-serif; }
 #overlay { position: absolute; left: var(--left, 0); top: var(--top, 0); width: 800px; height: 600px; transform: scale(var(--scale, 1)); transform-origin: 0 0; pointer-events: none; }
 #overlay > * { pointer-events: auto; }
 :focus-visible { outline: 2px solid #ffa800; outline-offset: 1px; }
+/* Con il gamepad il fuoco fa da puntatore: si deve vedere sempre, anche sui pulsanti arancioni e da lontano. */
+:root[data-pad] :focus { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px rgb(0 0 0 / 0.6); }
 
 /* I riquadri li disegna già il gioco: qui c'è solo il testo. */
 #result { display: contents; }
 #result :is(input, textarea, button) { position: absolute; box-sizing: border-box; margin: 0; border: 0; padding: 2px 3px; background: none; color: #000; font: 20px/24px Arial, Helvetica, sans-serif; pointer-events: auto; user-select: text; -webkit-user-select: text; }
 #result textarea { resize: none; overflow: hidden; }
 #result button { border-radius: 50%; cursor: pointer; }
+#pad-hint { position: absolute; left: 100px; top: 480px; box-sizing: border-box; width: 600px; margin: 0; padding: 8px; background: rgb(0 0 0 / 0.6); color: #fff; font: bold 17px/1.2 Arial, Helvetica, sans-serif; text-align: center; white-space: pre; }
+:root:not([data-pad]) #pad-hint { display: none; }
 
 #highscores { position: absolute; left: 47px; top: 45px; box-sizing: border-box; width: 706px; height: 510px; padding: 24px 32px; background: rgb(0 0 0 / 0.8); color: #fff; font: 16px/1.2 Arial, Helvetica, sans-serif; text-align: center; }
 #highscores h1 { margin: 0 0 16px; font-size: 36px; }

@@ -1,5 +1,6 @@
 import { HENS_X, OFFSTAGE, type Kind, type Match, type PopupName, type StainName } from "../../game/match.ts";
 import type { Look, View } from "../look.ts";
+import { drawRing } from "../ring.ts";
 import { BUTTONS } from "../stage.ts";
 import { HEIGHT, WIDTH } from "../viewport.ts";
 import { clamp, SpriteCache, type Context, type Rect } from "./draw.ts";
@@ -152,8 +153,8 @@ export class Remaster implements Look {
     this.at(g, WIDTH / 2, texts.titleY + Math.sin(view.time / 900) * 3, () => this.logo(g, texts.title));
     // Sotto START la pagina mette il pulsante delle opzioni.
     style.panel(g, { x: 284, y: 304, width: 232, height: 142 });
-    const state = this.stateOf(view, BUTTONS.start);
-    style.button(g, START, texts.start, "start", state);
+    style.button(g, START, texts.start, "start", this.stateOf(view, BUTTONS.start));
+    this.ring(g, view, BUTTONS.start, START);
     // Negli schermi quasi quadrati sotto non c'è posto accanto ai pulsanti della pagina.
     const footerY = view.area.width < NARROW ? 512 : 560;
     style.panel(g, { x: 200, y: footerY, width: 400, height: 28 });
@@ -166,6 +167,10 @@ export class Remaster implements Look {
 
   private stateOf(view: View, button: number): ButtonState {
     return view.pointed?.button === button ? view.pointed.state : "up";
+  }
+
+  private ring(g: Context, view: View, button: number, rect: Rect): void {
+    if (view.usingPad && view.pointed?.button === button) drawRing(g, rect, 14);
   }
 
   private play(g: Context, view: View): void {
@@ -260,6 +265,7 @@ export class Remaster implements Look {
     texts.credits.forEach((line, i) => this.write(g, line, WIDTH / 2, 240 + i * 27, 16));
     for (const [rect, text, button] of [[MAIL, texts.mail, BUTTONS.mail], [WEBSITE, texts.website, BUTTONS.website], [CLOSE, texts.close, BUTTONS.close]] as const) {
       style.button(g, rect, text, "link", this.stateOf(view, button));
+      this.ring(g, view, button, rect);
     }
   }
 }
