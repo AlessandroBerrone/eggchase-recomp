@@ -9,7 +9,7 @@
   <p align="center">
     <a href="https://alessandroberrone.github.io/eggchase-recomp/"><img src="https://img.shields.io/badge/▶_Play_now-in_your_browser-F97316?style=for-the-badge" alt="Play now in your browser" /></a>
     <a href="#-roadmap"><img src="https://img.shields.io/badge/🥚_Status-complete-16A34A?style=for-the-badge" alt="Status: complete" /></a>
-    <a href="#-roadmap"><img src="https://img.shields.io/badge/🗺️_Phases-7_of_7_done-0EA5E9?style=for-the-badge" alt="7 of 7 phases done" /></a>
+    <a href="#-roadmap"><img src="https://img.shields.io/badge/🗺️_Phases-8_of_8_done-0EA5E9?style=for-the-badge" alt="8 of 8 phases done" /></a>
   </p>
 
   <p align="center">
@@ -91,6 +91,35 @@ One object falls at a time, taking about 20 frames (0.8 seconds) to reach the gr
 
 ## 📸 Screenshots
 
+The remastered graphics, in the two styles you can switch between:
+
+<div align="center">
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/hd-title.jpg" alt="Title screen in the HD style" />
+      <br /><sub><strong>HD</strong>: the 2001 scene redrawn in high definition</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/cartoon-title.jpg" alt="Title screen in the cartoon style" />
+      <br /><sub><strong>Cartoon</strong>: ink outlines and five hens with a character</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/hd-game.jpg" alt="A match in the HD style" />
+      <br /><sub><strong>HD</strong>, in game</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/cartoon-game.jpg" alt="A match in the cartoon style" />
+      <br /><sub><strong>Cartoon</strong>, in game</sub>
+    </td>
+  </tr>
+</table>
+
+</div>
+
 These show the **original game** running in Ruffle, used as the reference for the recomp.
 
 <div align="center">
@@ -129,12 +158,18 @@ These show the **original game** running in Ruffle, used as the reference for th
 - 🧮 **Same rules**: odds, scoring, catch window and known quirks taken from the original scripts.
 - 🔬 **Checked against the original**: scores and counters compared with matches recorded from the original movie.
 
-### 🌐 2. Plays in the Browser
+### 🎨 2. Remastered Graphics
+- 🖼️ **Three looks**: *HD*, *Cartoon* and the original *2001* graphics, switched with a button or the **G** key, even during a match. The choice is remembered.
+- 🔍 **Sharp at any size**, up to full screen on high-density displays.
+- 🐔 **Livelier hens**: they blink, flap and follow the falling egg with their eyes.
+- 🎞️ **Smooth motion** between the 25 game frames per second. Rules, odds and scoring do not change.
+
+### 🌐 3. Plays in the Browser
 - 🖱️ **Mouse or touch**: move the mouse, or drag a finger anywhere on the screen.
 - 📱 **Installable**: can be added to the home screen and opens full screen.
 - ✈️ **Works offline** after the first visit.
 
-### 🏆 3. Complete and Offline
+### 🏆 4. Complete and Offline
 - 💾 **Local high scores**: the original sends name and score over HTTP to an external site, the recomp keeps the ten best on your computer.
 - 🔁 **Play again** straight from the high scores: the original had to be restarted.
 - 🌍 **English or German**: the game is translated into English, and the **DE** button brings back the original texts.
@@ -157,6 +192,7 @@ These show the **original game** running in Ruffle, used as the reference for th
 | **Extraction** | TypeScript ([`src/extract/`](src/extract)) | Reads the SWF inside `EggHunt.exe` and generates images, sounds, shapes, timeline and disassembled scripts in [`assets/`](assets) |
 | **Game logic** | TypeScript ([`src/game/`](src/game)) | Rules, score and timeline, independent of graphics and with reproducible random numbers |
 | **Renderer** | Canvas 2D ([`src/render/`](src/render)) | Draws the original shapes, images and text, with no runtime dependencies |
+| **Remaster** | Canvas 2D ([`src/render/remaster/`](src/render/remaster)) | Draws the HD and cartoon styles from the same game state |
 | **Offline play** | Service worker ([`src/pwa/`](src/pwa)) | Stores the whole game on the first visit and makes it installable |
 | **Reference** | [Ruffle](https://github.com/ruffle-rs/ruffle) | Runs the original movie for comparison only; it is not part of the recomp |
 
@@ -254,6 +290,7 @@ The format is described in [`src/extract/README.md`](src/extract/README.md) (in 
 | `npm run typecheck` | Full TypeScript type-check. |
 | `npm test` | Runs the tests. |
 | `npm run compare` | Compares the graphics with the screenshots of the original, using Chrome. |
+| `npm run bake` | *(Optional)* Redraws the images of the HD style, using Chrome. |
 | `npm run extract -- <path>` | *(Optional)* Regenerates `assets/` from the original `EggHunt.exe`. |
 | `npm run reference -- <path>` | *(Optional)* Replays the original in Ruffle and regenerates `test/reference/`. |
 
@@ -268,6 +305,7 @@ The format is described in [`src/extract/README.md`](src/extract/README.md) (in 
 | **Hide the pointer while playing** | Untick *Show mouse pointer in game?* | n/a |
 | **Full screen** | Click the corner button or press **F** | Tap the corner button, where the browser allows it |
 | **Play again** | Click **Play again** under the high scores | Tap **Play again** |
+| **Switch graphics** | Click **HD**, **Cartoon** or **2001** in the corner, or press **G** | Tap **HD**, **Cartoon** or **2001** |
 | **Switch language** | Click **DE** or **EN** in the corner | Tap **DE** or **EN** |
 
 ---
@@ -281,13 +319,14 @@ eggchase-recomp/
 ├── docs/              # Banner and screenshots used in this README
 ├── src/extract/       # Resource extractor
 ├── src/game/          # Game rules and high scores, without graphics
-├── src/render/        # Canvas 2D renderer
+├── src/render/        # Canvas 2D renderer: original graphics and, in remaster/, the new styles
 ├── src/ui/            # End screen form, high scores and page style
 ├── src/pwa/           # Icon, app manifest and offline support
 ├── src/audio.ts       # Hen sounds
 ├── src/main.ts        # Browser entry point
 ├── test/              # Tests and recorded matches of the original
 ├── tools/compare/     # Graphics comparison with the original
+├── tools/remaster/    # Painter of the HD style images
 ├── tools/reference/   # Recorder for those matches
 ├── index.html
 ├── package.json
@@ -309,6 +348,7 @@ Each phase is a pull request and closes only when its check passes.
 - [x] **5. Complete game**: end of match, local high scores, full screen and cursor option.
 - [x] **6. Web version**: playable from a link with mouse or touch, installable and offline.
 - [x] **7. Extras**: play again button and English translation.
+- [x] **8. Remaster**: every screen redrawn in two styles, with a switch.
 
 ---
 
@@ -331,7 +371,7 @@ To propose a change:
 
 ## 📄 Licensing
 
-No `LICENSE` file is currently included at the repository root. **EGGchase Recomp** is an **unofficial** fan project. The original game, its graphics and its sounds remain the intellectual property of their respective copyright holders. The resources under [`assets/`](assets) and the screenshots come from the original game and are kept here to preserve the game. The game's own end screen allows free copying for private use, and asks for an agreement with LDSign for links and downloads from other sites. The banner was drawn for this project and contains no original artwork.
+No `LICENSE` file is currently included at the repository root. **EGGchase Recomp** is an **unofficial** fan project. The original game, its graphics and its sounds remain the intellectual property of their respective copyright holders. The resources under [`assets/`](assets) and the screenshots come from the original game and are kept here to preserve the game. The game's own end screen allows free copying for private use, and asks for an agreement with LDSign for links and downloads from other sites. The banner and the remastered graphics were drawn for this project and contain no original artwork. The fonts Rubik and Lilita One are under the SIL Open Font License.
 
 ---
 

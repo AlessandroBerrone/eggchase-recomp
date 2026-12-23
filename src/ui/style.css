@@ -34,3 +34,29 @@ body > p { color: #fff; font: 16px sans-serif; }
 
 #tools { position: fixed; right: 8px; bottom: 8px; display: flex; gap: 8px; }
 #tools button { min-width: 40px; height: 40px; border: 0; padding: 8px; background: rgb(0 0 0 / 0.5); color: #fff; font: bold 16px/24px Arial, Helvetica, sans-serif; cursor: pointer; }
+#looks { display: flex; }
+#tools #looks button[aria-pressed="true"] { background: #ffa800; color: #000; }
+
+/* Stili ridisegnati: la pagina segue il canvas. */
+:root[data-look="hd"] { --font: Rubik, sans-serif; --panel: rgb(8 22 56 / 0.86); --accent: #ffd45c; --button: linear-gradient(#ffd45c, #f08a12); --button-text: #3a1d00; }
+:root[data-look="cartoon"] { --font: "Lilita One", sans-serif; --panel: #3d2a78; --accent: #ffe03a; --button: #ff3d6e; --button-text: #fff; }
+:root:is([data-look="hd"], [data-look="cartoon"]) {
+  & #result :is(input, textarea) { padding-inline: 8px; color: #16203a; font: 600 18px/24px Rubik, sans-serif; }
+  /* Il pulsante coincide con il cerchio disegnato, centrato in (630, 345). */
+  & #result button { left: 610px !important; top: 325px !important; width: 40px !important; height: 40px !important; }
+  & #highscores { background: var(--panel); border-radius: 14px; font: 600 16px/1.2 Rubik, sans-serif; }
+  & #highscores h1 { color: var(--accent); font: 400 44px/1 "Lilita One", sans-serif; }
+  & #highscores th { color: var(--accent); }
+  & #highscores tr > :nth-child(5) { width: 104px; }
+  & #highscores tbody tr:nth-child(odd) { background: rgb(255 255 255 / 0.07); }
+  & #highscores [aria-current] { color: var(--accent); }
+  & #actions button { min-width: 170px; padding: 11px 20px; border-radius: 12px; background: var(--button); color: var(--button-text); font: 600 18px/1.1 var(--font); font-size: 0; }
+  & #actions button:hover { filter: brightness(1.12); }
+  & #actions span { color: inherit; font-size: 18px; }
+  & #tools button { font: 600 15px/24px Rubik, sans-serif; }
+  & #tools > button { border-radius: 8px; }
+  & #looks button:first-child { border-radius: 8px 0 0 8px; }
+  & #looks button:last-child { border-radius: 0 8px 8px 0; }
+}
+:root[data-look="cartoon"] #highscores { border: 4px solid #1d1433; padding: 20px 28px; }
+:root[data-look="cartoon"] #actions button { border: 3px solid #1d1433; }
