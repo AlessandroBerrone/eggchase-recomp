@@ -4,7 +4,7 @@ import type { Library } from "./library.ts";
 import { Renderer, type Box } from "./renderer.ts";
 import { creditsStage, highscoreStage, matchStage, titleStage, type Stage } from "./stage.ts";
 import { SpriteCache } from "./remaster/draw.ts";
-import { HEIGHT, WIDTH } from "./viewport.ts";
+import { BASKET_REACH, HEIGHT, WIDTH } from "./viewport.ts";
 
 export type Screen = "title" | "match" | "form" | "highscores" | "credits";
 
@@ -43,8 +43,6 @@ const SKY = 11;
 const FRAME = 35;
 /** Altezza della striscia in fondo al quadro che si ripete sotto, negli schermi in verticale. */
 const STRIP = 80;
-/** Sugli schermi larghi il cesto si ferma prima dei bordi del quadro, dove verrebbe tagliato. */
-const BASKET_REACH = [36, 745] as const;
 
 /** Una parte del fotogramma principale, per profondità. Quelle ferme si conservano già disegnate, dall'altezza `top` in giù. */
 interface Slice { depths: readonly [number, number]; top?: number; text?: boolean }
@@ -170,6 +168,7 @@ export class OriginalLook implements Look {
       case "credits": return creditsStage();
       case "match": {
         if (match.tick === 0) return titleStage(showCursor);
+        // Sugli schermi larghi il cesto si ferma prima dei bordi del quadro, dove verrebbe tagliato.
         const [min, max] = area.x < 0 ? BASKET_REACH : [-Infinity, Infinity];
         return matchStage(match, { mouseX: Math.max(min, Math.min(max, mouseX)), progress });
       }

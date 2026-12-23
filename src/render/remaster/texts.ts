@@ -2,11 +2,11 @@ import type { Language } from "../../ui/language.ts";
 
 /** Testi delle schermate ridisegnate; `titleY` lascia spazio alle lettere che scendono. I titoli di coda riprendono quelli dell'originale. */
 export const SCENE_TEXTS: Readonly<Record<Language, {
-  title: string; titleY: number; cursor: string; start: string; score: string; time: string; over: string; name: string; comment: string;
+  title: string; titleY: number; start: string; score: string; time: string; over: string; name: string; comment: string;
   footer: string; credits: readonly string[]; mail: string; website: string; close: string;
 }>> = {
   en: {
-    title: "EGGchase", titleY: 226, cursor: "Show mouse pointer in game?", start: "START", score: "Score", time: "Time",
+    title: "EGGchase", titleY: 226, start: "START", score: "Score", time: "Time",
     over: "GAME OVER", name: "Name", comment: "Comment",
     footer: "Original game © 2001 Frank Lamozik/LDSign · v1.3b",
     credits: [
@@ -22,7 +22,7 @@ export const SCENE_TEXTS: Readonly<Record<Language, {
     mail: "Mail", website: "LDSign on the web", close: "Close window",
   },
   de: {
-    title: "eierjagd", titleY: 208, cursor: "Mauszeiger im Spiel anzeigen?", start: "START", score: "Punkte", time: "Zeit",
+    title: "eierjagd", titleY: 208, start: "START", score: "Punkte", time: "Zeit",
     over: "GAME OVER", name: "Name", comment: "Kommentar",
     footer: "Originalspiel © 2001 Frank Lamozik/LDSign · v1.3b",
     credits: [

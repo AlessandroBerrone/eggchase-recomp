@@ -13,6 +13,7 @@
       <canvas aria-label="EGGchase"></canvas>
       <!-- I testi con data-text e data-label li scrive src/ui/language.ts. -->
       <div id="overlay">
+        <button id="title-options" data-text="options" hidden></button>
         <form id="result" autocomplete="off" hidden>
           <label class="visually-hidden" for="name" data-text="name"></label>
           <input id="name" maxlength="40">
@@ -45,21 +46,43 @@
       <form method="dialog">
         <button value="resume" data-text="resume" autofocus></button>
         <button value="restart" data-text="restart"></button>
+        <button type="button" id="pause-options" data-text="options"></button>
         <button value="quit" data-text="quit"></button>
       </form>
-      <!-- Durante la pausa src/ui/pause.ts porta qui i pulsanti di #tools. -->
     </dialog>
-    <div id="tools">
-      <div id="looks" role="group" data-label="graphics" title="G">
-        <button value="hd">HD</button>
-        <button value="cartoon">Cartoon</button>
-        <button value="original">2001</button>
+    <dialog id="options" aria-labelledby="options-title">
+      <h1 id="options-title" data-text="options"></h1>
+      <div class="row">
+        <span data-text="graphics"></span>
+        <div class="choices" role="group" data-option="look" data-label="graphics" title="G">
+          <button value="hd">HD</button>
+          <button value="cartoon">Cartoon</button>
+          <button value="original">2001</button>
+        </div>
       </div>
-      <button id="language"></button>
-      <button id="fullscreen" title="F" data-label="fullscreen">
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-      </button>
-    </div>
+      <div class="row">
+        <span data-text="language"></span>
+        <div class="choices" role="group" data-option="language" data-label="language">
+          <button value="en" lang="en">English</button>
+          <button value="de" lang="de">Deutsch</button>
+        </div>
+      </div>
+      <div class="row touch-only">
+        <span data-text="control"></span>
+        <div class="choices" role="group" data-option="control" data-label="control">
+          <button value="relative" data-text="relative"></button>
+          <button value="classic" data-text="classic"></button>
+        </div>
+        <p data-control="relative" data-text="relativeHint"></p>
+        <p data-control="classic" data-text="classicHint"></p>
+      </div>
+      <label class="row mouse-only"><span data-text="cursor"></span><input id="show-cursor" type="checkbox"></label>
+      <label class="row" id="row-fullscreen" title="F"><span data-text="fullscreen"></span><input id="option-fullscreen" type="checkbox"></label>
+      <form method="dialog"><button data-text="done"></button></form>
+    </dialog>
+    <button id="fullscreen" title="F" data-label="fullscreen">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

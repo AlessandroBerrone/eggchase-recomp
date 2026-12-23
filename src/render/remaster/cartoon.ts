@@ -809,17 +809,6 @@ export async function loadCartoon(): Promise<Style> {
       polygon(g, [x + width / 2 + 45, middle - 11], [x + width / 2 + 63, middle], [x + width / 2 + 45, middle + 11]);
       inked(g, "#ffffff");
     },
-    checkbox(g, x, y, checked, over) {
-      pill(g, x - 10, y - 10, 20, 20, over ? "#fff3b0" : "#ffffff", 5);
-      if (!checked) return;
-      g.strokeStyle = FACE.up;
-      g.lineWidth = 4;
-      g.beginPath();
-      g.moveTo(x - 5, y);
-      g.lineTo(x - 1, y + 4.5);
-      g.lineTo(x + 6, y - 5);
-      g.stroke();
-    },
     field: (g, { x, y, width, height }) => pill(g, x, y, width, height, "#ffffff", 8),
     send(g, x, y) {
       ellipse(g, x, y, 18, 18);

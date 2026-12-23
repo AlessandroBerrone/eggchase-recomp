@@ -10,11 +10,14 @@ import { LookLoader, LOOKS, savedLook, saveLook, type LookName } from "./render/
 import { Quality } from "./render/quality.ts";
 import { Renderer } from "./render/renderer.ts";
 import { BUTTONS, FIELDS, OVER_FRAME } from "./render/stage.ts";
-import { fitStage, MAX_RATIO, visibleArea } from "./render/viewport.ts";
+import { BASKET_REACH, fitStage, MAX_RATIO, visibleArea, WIDTH } from "./render/viewport.ts";
+import { readSetting, writeSetting } from "./settings.ts";
 import { applyLanguage, savedLanguage, type Language } from "./ui/language.ts";
 import { applyViewSize, lockLandscape, toView, viewSize } from "./ui/landscape.ts";
+import { OptionsMenu } from "./ui/options.ts";
 import { ResultForm, ScoreTable } from "./ui/panels.ts";
 import { PauseMenu, ResumeCount } from "./ui/pause.ts";
+import { CONTROLS, Drag, type Control } from "./ui/touch.ts";
 
 /** Dopo un blocco lungo del browser il gioco riprende da dov'era. */
 const MAX_LAG_MS = 250;
@@ -25,13 +28,10 @@ const keyboard = (navigator as Navigator & { keyboard?: { lock?(keys: string[]):
 
 const stage = document.querySelector<HTMLElement>("#stage")!;
 const canvas = document.querySelector("canvas")!;
-const tools = document.querySelector<HTMLElement>("#tools")!;
-const languageButton = document.querySelector<HTMLButtonElement>("#language")!;
+const optionsButton = document.querySelector<HTMLButtonElement>("#title-options")!;
 const fullscreenButton = document.querySelector<HTMLButtonElement>("#fullscreen")!;
 const pauseButton = document.querySelector<HTMLButtonElement>("#pause-button")!;
 const context = canvas.getContext("2d", { alpha: false })!;
-
-const lookButtons = [...document.querySelectorAll<HTMLButtonElement>("#looks button")];
 
 interface Setup { renderer: Renderer; looks: LookLoader; look: Look; lookName: LookName; storage: Storage | undefined; newSounds: () => HenSounds }
 
@@ -40,7 +40,11 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   let language = savedLanguage(storage);
   let screen: Screen = "title";
   /** Nell'originale era vero: qui il puntatore in partita si mostra solo a chi lo chiede. */
-  let showCursor = false;
+  let showCursor = readSetting(storage, "cursor") === "shown";
+  const savedControl = readSetting(storage, "control");
+  /** Al primo avvio il dito non copre il cesto. */
+  let control: Control = CONTROLS.find((name) => name === savedControl) ?? "relative";
+  const drag = new Drag();
   let match = new Match();
   let sounds: HenSounds | undefined;
   let pointed: View["pointed"];
@@ -66,33 +70,44 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     area: surface().area, screen, match, showCursor, language, pointed, mouseX, mouseY,
     time: STILL.matches ? 0 : time, progress: lag / TICK_MS,
   });
+  const showOptions = () => options.update({ look: lookName, language, control, showCursor, fullscreen: document.fullscreenElement !== null });
   /** Durante la partita Esc deve aprire la pausa, non far uscire dallo schermo intero. */
   const guardEscape = () => {
     if (screen === "match" && document.fullscreenElement) {
       keyboard?.lock?.(["Escape"]).catch((error) => console.error("Tasto Esc non riservato", error));
     } else keyboard?.unlock?.();
   };
+  /** Il puntatore scompare solo durante la partita, se non si è chiesto di vederlo. */
+  const showPointer = () => {
+    document.documentElement.style.cursor = canvas.style.cursor = screen === "match" && !showCursor ? "none" : "default";
+  };
   const show = (next: Screen) => {
     screen = next;
     pointed = undefined;
     dirty = true;
-    // Il puntatore scompare solo durante la partita, se chiesto nella schermata iniziale.
-    document.documentElement.style.cursor = canvas.style.cursor = next === "match" && !showCursor ? "none" : "default";
-    // Nella schermata finale coprirebbero i contatori.
-    tools.hidden = next === "match" || next === "form";
+    showPointer();
+    // Nella schermata finale coprirebbe i contatori.
+    fullscreenButton.hidden = !document.fullscreenEnabled || next === "match" || next === "form";
+    optionsButton.hidden = next !== "title";
     pauseButton.hidden = next !== "match";
     guardEscape();
   };
   const setLanguage = (next: Language) => {
     language = next;
     applyLanguage(language, storage);
-    languageButton.textContent = language === "en" ? "DE" : "EN";
-    languageButton.title = languageButton.ariaLabel = language === "en" ? "Original German texts" : "English texts";
+    showOptions();
+    dirty = true;
+  };
+  const setShowCursor = (next: boolean) => {
+    showCursor = next;
+    writeSetting(storage, "cursor", showCursor ? "shown" : "hidden");
+    showPointer();
+    showOptions();
     dirty = true;
   };
   const showLook = () => {
     document.documentElement.dataset["look"] = lookName;
-    for (const button of lookButtons) button.ariaPressed = String(button.value === lookName);
+    showOptions();
     dirty = true;
   };
   const setLook = async (next: LookName) => {
@@ -116,19 +131,29 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     sounds ??= newSounds();
     sounds.setPaused(false);
     lag = 0;
+    // Il dito parte da dove vuole: il cesto lo aspetta al centro.
+    if (TOUCH.matches && control === "relative") mouseX = WIDTH / 2;
     count.stop();
     show("match");
   };
   const count = new ResumeCount();
-  const menu = new PauseMenu(tools, (choice) => {
+  const menu = new PauseMenu((choice) => {
     if (choice === "restart") play();
     else if (choice === "quit") {
       sounds?.stop();
       show("title");
-    } else {
-      tools.hidden = true;
-      count.start();
-    }
+    } else count.start();
+  });
+  const options = new OptionsMenu({
+    look: (next) => void setLook(next),
+    language: setLanguage,
+    control: (next) => {
+      control = next;
+      writeSetting(storage, "control", control);
+      showOptions();
+    },
+    showCursor: setShowCursor,
+    fullscreen: () => toggleFullscreen(),
   });
   const pause = () => {
     if (screen !== "match" || menu.open) return;
@@ -148,6 +173,8 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   };
   const layout = () => {
     page = viewSize();
+    // Le posizioni delle dita valevano per le misure di prima.
+    drag.clear();
     applyViewSize(page);
     stageWidth = Math.min(page.width, page.height * MAX_RATIO);
     const { scale, left, top } = fitStage(stageWidth, page.height);
@@ -179,8 +206,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
       case BUTTONS.start: play(); break;
       case BUTTONS.hideCursor:
       case BUTTONS.showCursor:
-        showCursor = button === BUTTONS.showCursor;
-        dirty = true;
+        setShowCursor(button === BUTTONS.showCursor);
         break;
       case BUTTONS.mail: window.location.href = "mailto:info@ldsign.de"; break;
       case BUTTONS.website: window.open("http://www.ldsign.de", "_blank", "noopener,noreferrer"); break;
@@ -191,11 +217,18 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
         break;
     }
   };
-  const point = (event: MouseEvent, state: "over" | "down") => {
+  const point = (event: PointerEvent | MouseEvent, state: "over" | "down") => {
     const { x, y } = toView(event, page);
     const { scale, left, top } = fitStage(stageWidth, page.height);
-    mouseX = (x - (page.width - stageWidth) / 2 - left) / scale;
+    const pointerX = (x - (page.width - stageWidth) / 2 - left) / scale;
     mouseY = (y - top) / scale;
+    const touch = "pointerType" in event && event.pointerType === "touch";
+    if (touch && event.type === "pointerdown") drag.press(event.pointerId, pointerX);
+    const moved = touch ? drag.move(event.pointerId, pointerX) : 0;
+    if (touch && control === "relative" && screen === "match") {
+      // Nei menu il dito preme i pulsanti: il cesto resta dov'è.
+      if (!menu.open) mouseX = Math.max(BASKET_REACH[0], Math.min(BASKET_REACH[1], mouseX + moved));
+    } else mouseX = pointerX;
     if (screen !== "title" && screen !== "credits") return;
     const button = event.target === canvas ? look.buttonAt(context, view(), mouseX, mouseY) : undefined;
     if (button !== pointed?.button || state !== pointed?.state) dirty = true;
@@ -210,25 +243,28 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
 
   window.addEventListener("pointermove", (event) => point(event, event.buttons & 1 ? "down" : "over"));
   window.addEventListener("pointerdown", (event) => point(event, "down"));
-  window.addEventListener("pointerup", (event) => point(event, "over"));
+  window.addEventListener("pointerup", (event) => {
+    point(event, "over");
+    drag.release(event.pointerId);
+  });
+  window.addEventListener("pointercancel", (event) => drag.release(event.pointerId));
   canvas.addEventListener("click", (event) => {
+    if (screen === "match") return;
     point(event, "over");
     press(pointed?.button);
   });
-  languageButton.addEventListener("click", () => {
-    setLanguage(language === "en" ? "de" : "en");
-    if (screen === "highscores") table.show(highscores.list(), latest, language);
-  });
-  for (const button of lookButtons) button.addEventListener("click", () => void setLook(button.value as LookName));
-  fullscreenButton.hidden = !document.fullscreenEnabled;
+  optionsButton.addEventListener("click", () => options.show());
+  document.querySelector("#pause-options")!.addEventListener("click", () => options.show());
   fullscreenButton.addEventListener("click", toggleFullscreen);
   pauseButton.addEventListener("click", pause);
   window.addEventListener("keydown", (event) => {
-    const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
+    const typing = event.target instanceof Element && event.target.matches("input:not([type=checkbox]), textarea");
     if (typing || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
     if (key === "f" && document.fullscreenEnabled) toggleFullscreen();
-    if (key === "p" && menu.open) menu.close();
+    if (options.open) {
+      // Esc lo chiude il browser, come il tasto Indietro.
+    } else if (key === "p" && menu.open) menu.close();
     else if (key === "p" || (key === "escape" && !menu.open && screen === "match")) {
       // Senza, lo stesso Esc chiuderebbe subito il menu appena aperto.
       event.preventDefault();
@@ -240,6 +276,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   window.addEventListener("resize", layout);
   document.addEventListener("fullscreenchange", () => {
     fullscreenButton.ariaPressed = String(document.fullscreenElement !== null);
+    showOptions();
     guardEscape();
     // Dove Esc non si può riservare, il browser esce dallo schermo intero: in partita vale come pausa.
     if (!document.fullscreenElement) pause();
