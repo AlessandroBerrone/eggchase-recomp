@@ -3,6 +3,7 @@ import "@fontsource/rubik/latin-600.css";
 import { HenSounds } from "./audio.ts";
 import { Highscores } from "./game/highscores.ts";
 import { Match, TICK_MS } from "./game/match.ts";
+import { Updates } from "./pwa/updates.ts";
 import { loadLibrary } from "./render/library.ts";
 import { TOUCH } from "./render/device.ts";
 import type { Look, Screen, View } from "./render/look.ts";
@@ -38,7 +39,7 @@ const context = canvas.getContext("2d", { alpha: false })!;
 
 interface Setup { renderer: Renderer; looks: LookLoader; look: Look; lookName: LookName; storage: Storage | undefined; newSounds: () => HenSounds }
 
-function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): void {
+function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): Updates {
   const highscores = new Highscores(storage);
   let language = savedLanguage(storage);
   let screen: Screen = "title";
@@ -385,6 +386,12 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     if (document.hidden) pause();
   });
 
+  /** Quando ricaricare la pagina non fa perdere niente: mai in partita, in pausa o mentre si scrive il nome. */
+  const updates = new Updates(() => {
+    if (document.hidden) return screen !== "match" && screen !== "form";
+    return screen === "title" && !options.open;
+  });
+
   const loop = (now: number) => {
     const elapsed = Math.max(0, now - last);
     last = now;
@@ -410,6 +417,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
       dirty = false;
       render();
     }
+    updates.apply();
     requestAnimationFrame(loop);
   };
   setLanguage(language);
@@ -417,6 +425,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   show("title");
   layout();
   requestAnimationFrame(loop);
+  return updates;
 }
 
 /** Alcuni browser, con i dati dei siti bloccati, danno errore già alla lettura di `localStorage`. */
@@ -428,12 +437,13 @@ function openStorage(): Storage | undefined {
   }
 }
 
+let updates: Updates;
 try {
   const library = await loadLibrary();
   const storage = openStorage();
   const looks = new LookLoader(library);
   const lookName = savedLook(storage);
-  start({
+  updates = start({
     renderer: new Renderer(library), looks, look: await looks.get(lookName), lookName, storage,
     newSounds: () => new HenSounds(library.movie),
   });
@@ -442,8 +452,10 @@ try {
   const message = document.createElement("p");
   message.textContent = "The game did not load. Reload the page to try again.";
   document.querySelector("#stage")!.replaceWith(message);
+  // Una versione nuova può essere proprio quella che risolve il problema.
+  updates = new Updates(() => true);
 }
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch((error) => console.error("Gioco senza rete non disponibile", error));
+  updates.watch("./sw.js").catch((error) => console.error("Gioco senza rete non disponibile", error));
 }
