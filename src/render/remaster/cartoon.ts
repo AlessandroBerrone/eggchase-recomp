@@ -1,6 +1,6 @@
 import type { Kind } from "../../game/match.ts";
-import { eggPath, ellipse, lerp, seeded, shade, type Context, type Rect } from "./draw.ts";
-import { BAR_Y, LAND_BOTTOM, LAND_LEFT, LAND_RIGHT, WIRE_Y, type ButtonState, type Style } from "./scene.ts";
+import { eggPath, ellipse, lerp, seeded, shade, stepped, type Context, type Rect, type SpriteCache } from "./draw.ts";
+import { BAR_Y, LAND_BOTTOM, LAND_LEFT, LAND_RIGHT, WIRE_Y, type ButtonState, type HenPose, type Style } from "./scene.ts";
 
 const FONT = "Lilita One";
 const INK = "#1d1433";
@@ -80,12 +80,17 @@ function cloud(g: Context, x: number, y: number, size: number): void {
 const CLOUDS = [[120, 215, 1, 5], [500, 205, 0.8, 4], [330, 290, 0.5, 2.5], [735, 175, 0.62, 3.2]] as const;
 /** Ogni quanto si ripetono: il quadro dell'originale più il posto per entrare e uscire. */
 const CLOUDS_EVERY = 1100;
-function clouds(g: Context, time: number, area: Rect): void {
+function clouds(g: Context, time: number, area: Rect, cache: SpriteCache): void {
   const start = area.x - 150;
   const copies = Math.ceil((area.width + 300) / CLOUDS_EVERY);
   for (const [x, y, size, speed] of CLOUDS) {
     for (let i = 0; i < copies; i++) {
-      cloud(g, start + ((x - start + 3 * CLOUDS_EVERY + i * CLOUDS_EVERY + (time / 1000) * speed) % (copies * CLOUDS_EVERY)), y, size);
+      const at = start + ((x - start + 3 * CLOUDS_EVERY + i * CLOUDS_EVERY + (time / 1000) * speed) % (copies * CLOUDS_EVERY));
+      const box = { x: -96 * size, y: -74 * size, width: 212 * size, height: 104 * size };
+      g.save();
+      g.translate(at, y);
+      cache.draw(g, `cloud-${size}`, box, (context) => cloud(context, 0, 0, size));
+      g.restore();
     }
   }
 }
@@ -426,11 +431,19 @@ function henBody(g: Context, { light, dark, comb }: Character): void {
   g.stroke();
 }
 
-function wing(g: Context, side: number, rotation: number, color: string): void {
+function wing(g: Context, cache: SpriteCache, side: number, rotation: number, color: string): void {
   g.save();
   g.translate(side * 30, 64);
   g.scale(side, 1);
   g.rotate(rotation);
+  cache.draw(g, `wing-${color}`, { x: -14, y: -10, width: 38, height: 50 }, (context) => {
+    pen(context);
+    feathers(context, color);
+  });
+  g.restore();
+}
+
+function feathers(g: Context, color: string): void {
   g.beginPath();
   g.moveTo(-5, -4);
   g.bezierCurveTo(12, -6, 22, 14, 18, 32);
@@ -440,69 +453,111 @@ function wing(g: Context, side: number, rotation: number, color: string): void {
   g.bezierCurveTo(-10, 12, -10, 0, -5, -4);
   g.closePath();
   inked(g, color, 3.2);
-  g.restore();
 }
 
-function face(g: Context, hen: Character, strained: boolean, laying: number, blink: number, lookX: number, lookY: number): void {
-  for (const side of [-1, 1]) {
-    const x = side * 11;
-    if (strained) {
-      g.strokeStyle = INK;
-      g.lineWidth = 4;
-      g.beginPath();
-      g.moveTo(x + side * 7, 33);
-      g.lineTo(x - side * 5, 39);
-      g.lineTo(x + side * 7, 45);
-      g.stroke();
-      continue;
-    }
-    const r = side < 0 ? hen.eyes[0] : hen.eyes[1];
-    ellipse(g, x, 39, r, r + 1);
-    inked(g, "#ffffff");
-    const [px, py] = [x + lookX * (r - 7), 39.5 + lookY * (r - 6)];
-    ellipse(g, px, py, 4.8, 5.6);
-    g.fillStyle = INK;
-    g.fill();
-    ellipse(g, px - 1.5, py - 2, 1.7, 2);
-    g.fillStyle = "#ffffff";
-    g.fill();
-    const lid = lerp(hen.lid ?? 0, 34, blink);
-    if (lid > 2) {
-      g.save();
-      ellipse(g, x, 39, r - 1, r);
-      g.clip();
-      g.fillStyle = hen.dark;
-      g.fillRect(x - 20, 20, 40, lid);
-      g.fillStyle = INK;
-      g.fillRect(x - 20, 19 + lid, 40, 3);
-      g.restore();
-    }
-    if (hen.angry) {
-      g.strokeStyle = INK;
-      g.lineWidth = 4;
-      g.beginPath();
-      g.moveTo(x - side * 7, 30);
-      g.lineTo(x + side * 8, 24);
-      g.stroke();
-    }
+/** Il viso, dal fondo. Solo le pupille si spostano: il resto si conserva già disegnato. */
+function face(g: Context, cache: SpriteCache, index: number, pose: HenPose): void {
+  const hen = HENS[index]!;
+  const laying = stepped(pose.laying);
+  if (pose.laying > STRAINED) {
+    cache.draw(g, `strain-${laying}`, FACE_BOX, (context) => {
+      pen(context);
+      strainedFace(context, laying);
+    });
+    return;
   }
+  const blink = stepped(pose.blink, 8);
+  hen.eyes.forEach((r, i) => {
+    const side = i === 0 ? -1 : 1;
+    const x = side * 11;
+    cache.draw(g, `eye-${r}-${side}`, FACE_BOX, (context) => {
+      ellipse(context, x, 39, r, r + 1);
+      inked(context, "#ffffff");
+    });
+    g.save();
+    g.translate(x + pose.lookX * (r - 7), 39.5 + pose.lookY * (r - 6));
+    cache.draw(g, "pupil", { x: -7, y: -7, width: 14, height: 14 }, pupil);
+    g.restore();
+    if (hen.lid || hen.angry || blink) {
+      cache.draw(g, `lid-${index}-${side}-${blink}`, FACE_BOX, (context) => {
+        pen(context);
+        lid(context, hen, side, r, blink);
+      });
+    }
+  });
+  cache.draw(g, "beak", FACE_BOX, (context) => {
+    pen(context);
+    wattles(context);
+    beak(context);
+  });
+}
+const STRAINED = 0.45;
+const FACE_BOX: Rect = { x: -30, y: 14, width: 60, height: 66 };
+
+function pupil(g: Context): void {
+  ellipse(g, 0, 0, 4.8, 5.6);
+  g.fillStyle = INK;
+  g.fill();
+  ellipse(g, -1.5, -2, 1.7, 2);
+  g.fillStyle = "#ffffff";
+  g.fill();
+}
+
+function lid(g: Context, hen: Character, side: number, r: number, blink: number): void {
+  const x = side * 11;
+  const height = lerp(hen.lid ?? 0, 34, blink);
+  if (height > 2) {
+    g.save();
+    ellipse(g, x, 39, r - 1, r);
+    g.clip();
+    g.fillStyle = hen.dark;
+    g.fillRect(x - 20, 20, 40, height);
+    g.fillStyle = INK;
+    g.fillRect(x - 20, 19 + height, 40, 3);
+    g.restore();
+  }
+  if (hen.angry) {
+    g.strokeStyle = INK;
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(x - side * 7, 30);
+    g.lineTo(x + side * 8, 24);
+    g.stroke();
+  }
+}
+
+function wattles(g: Context): void {
   for (const [x, y, tilt] of [[-4, 67, 0.15], [5, 66, -0.15]] as const) {
     ellipse(g, x, y, 4.8, 7.7, tilt);
     inked(g, "#ff3d52", 2.6);
   }
-  if (strained) {
-    ellipse(g, 0, 58, 8.5, 5 + 4 * laying);
-    inked(g, "#7c1230");
-    ellipse(g, 0, 63, 5, 3);
-    g.fillStyle = "#ff7e8e";
-    g.fill();
+}
+
+function strainedFace(g: Context, laying: number): void {
+  for (const side of [-1, 1]) {
+    const x = side * 11;
+    g.strokeStyle = INK;
+    g.lineWidth = 4;
     g.beginPath();
-    g.moveTo(-12, 53);
-    g.quadraticCurveTo(0, 38, 12, 53);
-    g.quadraticCurveTo(0, 58, -12, 53);
-    inked(g, "#ff9d1c");
-    return;
+    g.moveTo(x + side * 7, 33);
+    g.lineTo(x - side * 5, 39);
+    g.lineTo(x + side * 7, 45);
+    g.stroke();
   }
+  wattles(g);
+  ellipse(g, 0, 58, 8.5, 5 + 4 * laying);
+  inked(g, "#7c1230");
+  ellipse(g, 0, 63, 5, 3);
+  g.fillStyle = "#ff7e8e";
+  g.fill();
+  g.beginPath();
+  g.moveTo(-12, 53);
+  g.quadraticCurveTo(0, 38, 12, 53);
+  g.quadraticCurveTo(0, 58, -12, 53);
+  inked(g, "#ff9d1c");
+}
+
+function beak(g: Context): void {
   g.beginPath();
   g.moveTo(-12, 50);
   g.quadraticCurveTo(0, 40, 12, 50);
@@ -598,9 +653,10 @@ export async function loadCartoon(): Promise<Style> {
       g.fillStyle = "#8d7fb5";
       g.fillRect(x, WIRE_Y - 1, width, 1.8);
     },
-    hen(g, cache, index, { laying, blink, lookX, lookY }) {
+    hen(g, cache, index, pose) {
+      const { laying } = pose;
       const hen = HENS[index]!;
-      const strained = laying > 0.45;
+      const strained = laying > STRAINED;
       pen(g);
       if (strained) {
         g.strokeStyle = "#ffffff";
@@ -619,8 +675,8 @@ export async function loadCartoon(): Promise<Style> {
       g.scale(1 + laying * 0.1, 1 - laying * 0.1);
       g.translate(0, -128);
       cache.draw(g, `hen-${index}`, { x: -46, y: -4, width: 92, height: 138 }, (context) => henBody(context, hen));
-      for (const side of [-1, 1]) wing(g, side, lerp(hen.wing, -1.15, laying), side < 0 ? hen.light : hen.dark);
-      face(g, hen, strained, laying, blink, lookX, lookY);
+      for (const side of [-1, 1]) wing(g, cache, side, lerp(hen.wing, -1.15, laying), side < 0 ? hen.light : hen.dark);
+      face(g, cache, index, pose);
     },
     falling(g, _, kind, speed, time) {
       pen(g);

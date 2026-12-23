@@ -71,8 +71,10 @@ export class Renderer {
     context.beginPath();
     context.rect(0, 0, bounds.xMax, bounds.yMax);
     context.clip();
-    context.fillStyle = css(background);
-    context.fillRect(0, 0, bounds.xMax, bounds.yMax);
+    if (!stage.depths || stage.depths[0] === 0) {
+      context.fillStyle = css(background);
+      context.fillRect(0, 0, bounds.xMax, bounds.yMax);
+    }
     this.drawFrame(context, stage, "root", frames, stage.frame, stage.tween);
     context.restore();
   }
@@ -172,6 +174,7 @@ export class Renderer {
   private drawFrame(context: Context, stage: Stage, owner: string, frames: Frame[], frame: number, tween?: number, color?: Rgba): void {
     const list = this.list(owner, frames, frame);
     for (const placed of tween === undefined || frame === 1 ? list : between(this.list(owner, frames, frame - 1), list, tween)) {
+      if (owner === "root" && stage.depths && (placed.depth < stage.depths[0] || placed.depth >= stage.depths[1])) continue;
       if (owner === "root" && (stage.hidden?.includes(placed.character) || stage.only?.includes(placed.character) === false)) continue;
       const state = (placed.name ? stage.clips[placed.name] : stage.unnamed[placed.character]) ?? {};
       this.drawPlaced(context, stage, placed.character, placed.matrix, placed.color, state, color);

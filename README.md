@@ -196,6 +196,8 @@ These show the **original game** running in Ruffle, used as the reference for th
 
 ### 🌐 3. Plays in the Browser
 - 🖱️ **Mouse or touch**: move the mouse, or drag a finger anywhere on the screen.
+- 🔄 **Always landscape on phones and tablets**: pressing START goes full screen and locks the orientation. Where the browser does not allow it, as on iPhone, the page itself turns sideways.
+- ⚡ **Light on phones**: what does not move is drawn once and reused, and the resolution drops on its own if the device cannot keep up with its screen.
 - 📱 **Installable**: can be added to the home screen and opens full screen.
 - ✈️ **Works offline** after the first visit.
 
@@ -352,7 +354,7 @@ eggchase-recomp/
 ├── src/extract/       # Resource extractor
 ├── src/game/          # Game rules and high scores, without graphics
 ├── src/render/        # Canvas 2D renderer: original graphics and, in remaster/, the new styles
-├── src/ui/            # End screen form, high scores, pause menu and page style
+├── src/ui/            # End screen form, high scores, pause menu, landscape on phones and page style
 ├── src/pwa/           # Icon, app manifest and offline support
 ├── src/audio.ts       # Hen sounds
 ├── src/main.ts        # Browser entry point

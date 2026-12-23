@@ -3,6 +3,7 @@ import { BAKED } from "../../src/render/remaster/hd.ts";
 
 /** Pixel dell'immagine per ogni pixel dell'originale. Con 3.6 lo sfondo è nitido fino al 4K: 2160 pixel per 600. */
 const SCENE_SCALE = 3.6;
+const SMALL_SCENE_SCALE = 1.8;
 const HEN_SCALE = 5;
 const HORIZON = 440;
 const { x: LEFT, y: TOP, width: SPAN } = BAKED.background;
@@ -67,15 +68,16 @@ function skyColor(x: number, y: number): Rgb {
 }
 
 function skyAndMountains(g: Context): void {
-  const [width, height] = [SPAN * SCENE_SCALE, (HORIZON - TOP) * SCENE_SCALE];
+  const scale = g.canvas.width / SPAN;
+  const [width, height] = [SPAN * scale, (HORIZON - TOP) * scale];
   const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext("2d")!;
   const image = context.createImageData(width, height);
   for (let x = 0; x < width; x++) {
-    const px = LEFT + x / SCENE_SCALE;
+    const px = LEFT + x / scale;
     const top = ridge(px);
     for (let y = 0; y < height; y++) {
-      const py = TOP + y / SCENE_SCALE;
+      const py = TOP + y / scale;
       image.data.set([...(py > top ? rockColor(px, py, top) : skyColor(px, py)), 255], (y * width + x) * 4);
     }
   }
@@ -272,11 +274,12 @@ function wing(g: Context, side: number): void {
   }
 }
 
-const PAINTERS = { background, body, wingLeft: (g: Context) => wing(g, -1), wingRight: (g: Context) => wing(g, 1) };
+const PAINTERS = { background, "background-small": background, body, wingLeft: (g: Context) => wing(g, -1), wingRight: (g: Context) => wing(g, 1) };
 
 function bake(name: keyof typeof PAINTERS): string {
-  const { x, y, width, height } = BAKED[name];
-  const scale = name === "background" ? SCENE_SCALE : HEN_SCALE;
+  const scene = name === "background" || name === "background-small";
+  const { x, y, width, height } = BAKED[scene ? "background" : name];
+  const scale = name === "background" ? SCENE_SCALE : scene ? SMALL_SCENE_SCALE : HEN_SCALE;
   const canvas = document.createElement("canvas");
   canvas.width = width * scale;
   canvas.height = height * scale;
@@ -284,7 +287,7 @@ function bake(name: keyof typeof PAINTERS): string {
   g.scale(scale, scale);
   g.translate(-x, -y);
   PAINTERS[name](g);
-  return canvas.toDataURL("image/webp", name === "background" ? 0.82 : 0.9);
+  return canvas.toDataURL("image/webp", scene ? 0.82 : 0.9);
 }
 
 Object.assign(window, { bake });

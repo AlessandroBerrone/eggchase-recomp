@@ -19,7 +19,7 @@ try {
   page.on("pageerror", (error) => console.error(error.message));
   await page.goto(`${server.resolvedUrls!.local[0]}tools/remaster/index.html`);
   await page.waitForFunction("window.bake");
-  for (const name of ["background", "body", "wingLeft", "wingRight"]) {
+  for (const name of ["background", "background-small", "body", "wingLeft", "wingRight"]) {
     const data = Buffer.from(((await page.evaluate(`bake("${name}")`)) as string).split(",")[1]!, "base64");
     writeFileSync(join(output, `${name}.webp`), data);
     console.log(`${name}.webp: ${Math.round(data.length / 1024)} kB`);

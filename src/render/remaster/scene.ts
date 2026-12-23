@@ -32,7 +32,7 @@ export interface HenPose { laying: number; blink: number; lookX: number; lookY: 
 export interface Counters { score: string; time: string; low: boolean; labels: { score: string; time: string }; caught: readonly { item: Kind | "missed"; count: number }[] }
 
 /** Un livello dello sfondo, che riempie `area`, la parte visibile. Quelli con un nome non si muovono: si disegnano una volta sola. */
-export interface Layer { still?: string; draw(g: Context, time: number, area: Rect): void }
+export interface Layer { still?: string; draw(g: Context, time: number, area: Rect, cache: SpriteCache): void }
 
 /** Come uno stile disegna ogni elemento. Le funzioni con un oggetto lo disegnano centrato nell'origine. */
 export interface Style {
@@ -47,7 +47,7 @@ export interface Style {
   stain(g: Context, cache: SpriteCache, name: StainName): void;
   basketBack(g: Context, cache: SpriteCache, eggs: readonly Exclude<Kind, "dropping">[]): void;
   basketFront(g: Context, cache: SpriteCache): void;
-  foreground(g: Context, time: number, area: Rect): void;
+  foreground(g: Context, time: number, area: Rect, cache: SpriteCache): void;
   popup(g: Context, points: number): void;
   countdown(g: Context, text: string): void;
   bar(g: Context, cache: SpriteCache, counters: Counters, area: Rect): void;
@@ -96,8 +96,8 @@ export class Remaster implements Look {
     g.rect(area.x, area.y, area.width, area.height);
     g.clip();
     for (const { still, draw } of this.style.layers) {
-      if (still) this.cache.draw(g, still, area, (context) => draw(context, 0, area));
-      else draw(g, view.time, area);
+      if (still) this.cache.draw(g, still, area, (context) => draw(context, 0, area, this.cache));
+      else draw(g, view.time, area, this.cache);
     }
     switch (view.screen) {
       case "title": this.title(g, view); break;
@@ -137,7 +137,8 @@ export class Remaster implements Look {
   }
 
   private hens(g: Context, view: View, targetX: number, targetY: number): void {
-    this.style.wire(g, view.area);
+    const { area } = view;
+    this.cache.drawLatest(g, "wire", "", { x: area.x, y: WIRE_Y - 6, width: area.width, height: 12 }, (context) => this.style.wire(context, area));
     HENS_X.forEach((x, i) => {
       const [dx, dy] = [targetX - x, targetY - 40];
       const distance = Math.max(60, Math.hypot(dx, dy));
@@ -151,7 +152,7 @@ export class Remaster implements Look {
     const { style } = this;
     const texts = SCENE_TEXTS[view.language];
     this.hens(g, view, view.mouseX, view.mouseY);
-    this.at(g, WIDTH / 2, texts.titleY + Math.sin(view.time / 900) * 3, () => style.logo(g, texts.title));
+    this.at(g, WIDTH / 2, texts.titleY + Math.sin(view.time / 900) * 3, () => this.logo(g, texts.title));
     style.panel(g, { x: 250, y: 306, width: 300, height: 122 });
     const state = this.stateOf(view, BUTTONS.start);
     style.button(g, START, texts.start, "start", state);
@@ -162,6 +163,10 @@ export class Remaster implements Look {
     const footerY = view.area.width < NARROW ? 512 : 560;
     style.panel(g, { x: 200, y: footerY, width: 400, height: 28 });
     this.write(g, texts.footer, WIDTH / 2, footerY + 19, 13);
+  }
+
+  private logo(g: Context, text: string): void {
+    this.cache.draw(g, `logo-${text}`, { x: -350, y: -120, width: 700, height: 250 }, (context) => this.style.logo(context, text));
   }
 
   private stateOf(view: View, button: number): ButtonState {
@@ -192,13 +197,15 @@ export class Remaster implements Look {
       this.at(g, x + FALLING_OFFSET, y, () => style.falling(g, cache, kind, frames / 19, view.time), popIn(0.35 + frames / 4));
     }
     this.at(g, basketX, BASKET_Y, () => style.basketFront(g, cache), 1 + squash, 1 - squash);
-    style.foreground(g, view.time, view.area);
+    style.foreground(g, view.time, view.area, this.cache);
     this.hens(g, view, targetX, targetY);
 
     for (const [name, { x, frame }] of popups) {
       const t = clamp((frame - 1 + progress) / (POPUP_FRAMES - 1));
       g.globalAlpha = Math.min(1, (1 - t) * 1.6);
-      this.at(g, x + POPUP_OFFSET + Math.sin(t * 9) * 7, 418 - 90 * t, () => style.popup(g, POPUP_POINTS[name]), popIn(t * 8));
+      this.at(g, x + POPUP_OFFSET + Math.sin(t * 9) * 7, 418 - 90 * t, () => {
+        cache.draw(g, `popup-${POPUP_POINTS[name]}`, { x: -70, y: -50, width: 140, height: 90 }, (context) => style.popup(context, POPUP_POINTS[name]));
+      }, popIn(t * 8));
       g.globalAlpha = 1;
     }
     this.bar(g, view);
@@ -222,19 +229,22 @@ export class Remaster implements Look {
 
   private bar(g: Context, { match, language, area }: View): void {
     const { score, time } = SCENE_TEXTS[language];
-    this.style.bar(g, this.cache, {
+    const counters: Counters = {
       score: String(match.score), time: String(match.secondsLeft), low: match.secondsLeft <= LOW_TIME, labels: { score, time },
       caught: [
         { item: "normal", count: match.caught.normal }, { item: "silver", count: match.caught.silver },
         { item: "gold", count: match.caught.gold }, { item: "missed", count: match.missed }, { item: "dropping", count: match.caught.dropping },
       ],
-    }, area);
+    };
+    const top = BAR_Y - 4;
+    this.cache.drawLatest(g, "bar", JSON.stringify(counters), { x: area.x, y: top, width: area.width, height: area.y + area.height - top },
+      (context) => this.style.bar(context, this.cache, counters, area));
   }
 
   private form(g: Context, view: View): void {
     const { style } = this;
     const texts = SCENE_TEXTS[view.language];
-    style.foreground(g, view.time, view.area);
+    style.foreground(g, view.time, view.area, this.cache);
     this.bar(g, view);
     this.at(g, WIDTH / 2, 88, () => style.heading(g, texts.over));
     style.panel(g, { x: 126, y: 149, width: 554, height: 228 });
@@ -250,7 +260,7 @@ export class Remaster implements Look {
     const { style } = this;
     const texts = SCENE_TEXTS[view.language];
     style.panel(g, CREDITS);
-    this.at(g, WIDTH / 2, 118, () => style.logo(g, texts.title), 0.62);
+    this.at(g, WIDTH / 2, 118, () => this.logo(g, texts.title), 0.62);
     this.write(g, CREDITS_TITLE, WIDTH / 2, 200, 20);
     texts.credits.forEach((line, i) => this.write(g, line, WIDTH / 2, 240 + i * 27, 16));
     for (const [rect, text, button] of [[MAIL, texts.mail, BUTTONS.mail], [WEBSITE, texts.website, BUTTONS.website], [CLOSE, texts.close, BUTTONS.close]] as const) {
