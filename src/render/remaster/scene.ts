@@ -1,13 +1,16 @@
 import { HENS_X, OFFSTAGE, type Kind, type Match, type PopupName, type StainName } from "../../game/match.ts";
 import type { Look, View } from "../look.ts";
 import { BUTTONS } from "../stage.ts";
+import { HEIGHT, WIDTH } from "../viewport.ts";
 import { clamp, SpriteCache, type Context, type Rect } from "./draw.ts";
 import { blinkAt, fallHeight, layingAt, popIn } from "./motion.ts";
 import { CREDITS_TITLE, SCENE_TEXTS } from "./texts.ts";
 
-export const WIDTH = 800;
-export const HEIGHT = 600;
-export const STAGE: Rect = { x: 0, y: 0, width: WIDTH, height: HEIGHT };
+/** Da dove a dove si disegna il paesaggio ai lati del quadro: basta per lo schermo più largo ammesso. */
+export const LAND_LEFT = -720;
+export const LAND_RIGHT = 1520;
+/** Fin dove scende il prato negli schermi in verticale. */
+export const LAND_BOTTOM = 4000;
 export const WIRE_Y = 127;
 /** Bordo superiore della barra dei punti. */
 export const BAR_Y = 510;
@@ -17,6 +20,7 @@ const BASKET_Y = 471;
 const POPUP_OFFSET = -30;
 const FIRST_COUNT_TICKS = 25;
 const LOW_TIME = 10;
+const NARROW = 950;
 /** In che punto dell'originale è il centro di ciò che cade, rispetto alla posizione delle regole. */
 const FALLING_OFFSET = -2;
 const STAIN_Y = 482;
@@ -27,8 +31,8 @@ export type ButtonKind = "start" | "link";
 export interface HenPose { laying: number; blink: number; lookX: number; lookY: number }
 export interface Counters { score: string; time: string; low: boolean; labels: { score: string; time: string }; caught: readonly { item: Kind | "missed"; count: number }[] }
 
-/** Un livello dello sfondo. Quelli con un nome non si muovono: si disegnano una volta sola. */
-export interface Layer { still?: string; draw(g: Context, time: number): void }
+/** Un livello dello sfondo, che riempie `area`, la parte visibile. Quelli con un nome non si muovono: si disegnano una volta sola. */
+export interface Layer { still?: string; draw(g: Context, time: number, area: Rect): void }
 
 /** Come uno stile disegna ogni elemento. Le funzioni con un oggetto lo disegnano centrato nell'origine. */
 export interface Style {
@@ -36,17 +40,17 @@ export interface Style {
   /** Colore dei testi sopra i pannelli. */
   readonly ink: string;
   font(size: number): string;
-  wire(g: Context): void;
+  wire(g: Context, area: Rect): void;
   hen(g: Context, cache: SpriteCache, index: number, pose: HenPose): void;
   /** `speed` va da 0 a 1 durante la caduta. */
   falling(g: Context, cache: SpriteCache, kind: Kind, speed: number, time: number): void;
   stain(g: Context, cache: SpriteCache, name: StainName): void;
   basketBack(g: Context, cache: SpriteCache, eggs: readonly Exclude<Kind, "dropping">[]): void;
   basketFront(g: Context, cache: SpriteCache): void;
-  foreground(g: Context, time: number): void;
+  foreground(g: Context, time: number, area: Rect): void;
   popup(g: Context, points: number): void;
   countdown(g: Context, text: string): void;
-  bar(g: Context, cache: SpriteCache, counters: Counters): void;
+  bar(g: Context, cache: SpriteCache, counters: Counters, area: Rect): void;
   logo(g: Context, text: string): void;
   heading(g: Context, text: string): void;
   panel(g: Context, rect: Rect): void;
@@ -70,7 +74,6 @@ const inside = ({ x, y, width, height }: Rect, px: number, py: number) => px >= 
 
 /** Le schermate ridisegnate: decide che cosa sta dove, e lascia allo stile il come. */
 export class Remaster implements Look {
-  readonly animated = true;
   private readonly style: Style;
   private readonly cache = new SpriteCache();
   /** Quando ogni macchia è caduta nel punto in cui si trova. */
@@ -80,16 +83,21 @@ export class Remaster implements Look {
     this.style = style;
   }
 
+  animates(): boolean {
+    return true;
+  }
+
   draw(g: Context, view: View): void {
     g.save();
-    this.cache.use(g.getTransform().a);
+    const { area } = view;
+    this.cache.use(g.getTransform().a, area);
     g.imageSmoothingQuality = "high";
     g.beginPath();
-    g.rect(0, 0, WIDTH, HEIGHT);
+    g.rect(area.x, area.y, area.width, area.height);
     g.clip();
     for (const { still, draw } of this.style.layers) {
-      if (still) this.cache.draw(g, still, STAGE, (context) => draw(context, 0));
-      else draw(g, view.time);
+      if (still) this.cache.draw(g, still, area, (context) => draw(context, 0, area));
+      else draw(g, view.time, area);
     }
     switch (view.screen) {
       case "title": this.title(g, view); break;
@@ -129,7 +137,7 @@ export class Remaster implements Look {
   }
 
   private hens(g: Context, view: View, targetX: number, targetY: number): void {
-    this.style.wire(g);
+    this.style.wire(g, view.area);
     HENS_X.forEach((x, i) => {
       const [dx, dy] = [targetX - x, targetY - 40];
       const distance = Math.max(60, Math.hypot(dx, dy));
@@ -150,8 +158,10 @@ export class Remaster implements Look {
     const over = view.pointed?.button === BUTTONS.hideCursor || view.pointed?.button === BUTTONS.showCursor;
     this.write(g, texts.cursor, 388, 339, 15);
     style.checkbox(g, 516, 334, view.showCursor, over);
-    style.panel(g, { x: 200, y: 560, width: 400, height: 28 });
-    this.write(g, texts.footer, WIDTH / 2, 579, 13);
+    // Negli schermi quasi quadrati sotto non c'è posto accanto ai pulsanti della pagina.
+    const footerY = view.area.width < NARROW ? 512 : 560;
+    style.panel(g, { x: 200, y: footerY, width: 400, height: 28 });
+    this.write(g, texts.footer, WIDTH / 2, footerY + 19, 13);
   }
 
   private stateOf(view: View, button: number): ButtonState {
@@ -182,7 +192,7 @@ export class Remaster implements Look {
       this.at(g, x + FALLING_OFFSET, y, () => style.falling(g, cache, kind, frames / 19, view.time), popIn(0.35 + frames / 4));
     }
     this.at(g, basketX, BASKET_Y, () => style.basketFront(g, cache), 1 + squash, 1 - squash);
-    style.foreground(g, view.time);
+    style.foreground(g, view.time, view.area);
     this.hens(g, view, targetX, targetY);
 
     for (const [name, { x, frame }] of popups) {
@@ -210,7 +220,7 @@ export class Remaster implements Look {
     this.at(g, x + FALLING_OFFSET, STAIN_Y, () => this.style.stain(g, this.cache, name), grown, 0.6 + 0.4 * grown);
   }
 
-  private bar(g: Context, { match, language }: View): void {
+  private bar(g: Context, { match, language, area }: View): void {
     const { score, time } = SCENE_TEXTS[language];
     this.style.bar(g, this.cache, {
       score: String(match.score), time: String(match.secondsLeft), low: match.secondsLeft <= LOW_TIME, labels: { score, time },
@@ -218,13 +228,13 @@ export class Remaster implements Look {
         { item: "normal", count: match.caught.normal }, { item: "silver", count: match.caught.silver },
         { item: "gold", count: match.caught.gold }, { item: "missed", count: match.missed }, { item: "dropping", count: match.caught.dropping },
       ],
-    });
+    }, area);
   }
 
   private form(g: Context, view: View): void {
     const { style } = this;
     const texts = SCENE_TEXTS[view.language];
-    style.foreground(g, view.time);
+    style.foreground(g, view.time, view.area);
     this.bar(g, view);
     this.at(g, WIDTH / 2, 88, () => style.heading(g, texts.over));
     style.panel(g, { x: 126, y: 149, width: 554, height: 228 });

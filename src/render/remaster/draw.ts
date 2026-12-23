@@ -41,15 +41,18 @@ export function eggPath(g: Context, x: number, y: number, size: number): void {
   g.closePath();
 }
 
-/** Disegna da fermo una volta sola e poi copia; si azzera quando cambia la risoluzione. */
+/** Disegna da fermo una volta sola e poi copia; si azzera quando cambia lo schermo. */
 export class SpriteCache {
   private readonly sprites = new Map<string, HTMLCanvasElement>();
   private scale = 0;
+  private area = "";
 
-  /** Da chiamare a ogni disegno, con la scala da pixel dell'originale a pixel del canvas. */
-  use(scale: number): void {
-    if (scale !== this.scale) this.sprites.clear();
+  /** Da chiamare a ogni disegno, con la scala da pixel dell'originale a pixel del canvas e la parte visibile. */
+  use(scale: number, area: Rect): void {
+    const key = Object.values(area).join();
+    if (scale !== this.scale || key !== this.area) this.sprites.clear();
     this.scale = scale;
+    this.area = key;
   }
 
   draw(g: Context, key: string, { x, y, width, height }: Rect, paint: (g: Context) => void): void {

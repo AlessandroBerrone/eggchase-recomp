@@ -4,11 +4,13 @@ export type Language = "en" | "de";
 export const TEXTS = {
   en: {
     name: "Name", comment: "Comment", send: "Continue", title: "High scores", place: "Rank", points: "Score", date: "Date",
-    empty: "No entries yet.", again: "Play again", next: "Continue", locale: "en-GB",
+    empty: "No entries yet.", again: "Play again", next: "Continue", paused: "Paused", resume: "Resume", restart: "Restart match", quit: "Quit to title", pause: "Pause", fullscreen: "Full screen",
+    graphics: "Graphics", locale: "en-GB",
   },
   de: {
     name: "Name", comment: "Kommentar", send: "Weiter", title: "Highscore", place: "Platz", points: "Punkte", date: "Datum",
-    empty: "Noch keine Einträge.", again: "Nochmal spielen", next: "Weiter", locale: "de-DE",
+    empty: "Noch keine Einträge.", again: "Nochmal spielen", next: "Weiter", paused: "Pause", resume: "Weiterspielen", restart: "Neu starten", quit: "Zum Startbild", pause: "Pause", fullscreen: "Vollbild",
+    graphics: "Grafik", locale: "de-DE",
   },
 } as const;
 
@@ -27,7 +29,7 @@ export function applyLanguage(language: Language, storage: Storage | undefined):
   const texts: Record<string, string> = TEXTS[language];
   for (const target of document.querySelectorAll<HTMLElement>("[data-text]")) target.textContent = texts[target.dataset["text"]!]!;
   for (const target of document.querySelectorAll<HTMLElement>("[data-label]")) target.ariaLabel = texts[target.dataset["label"]!]!;
-  document.getElementById("overlay")!.lang = language;
+  for (const id of ["overlay", "pause"]) document.getElementById(id)!.lang = language;
   try {
     storage?.setItem(KEY, language);
   } catch (error) {

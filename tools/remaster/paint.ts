@@ -5,6 +5,8 @@ import { BAKED } from "../../src/render/remaster/hd.ts";
 const SCENE_SCALE = 3;
 const HEN_SCALE = 5;
 const HORIZON = 440;
+const { x: LEFT, y: TOP, width: SPAN } = BAKED.background;
+const RIGHT = LEFT + SPAN;
 
 // Rumore sfumato, per nuvole e rocce.
 const table = Float32Array.from({ length: 65536 }, seeded(7));
@@ -30,7 +32,7 @@ function layered(x: number, y: number, octaves: number): number {
 
 function ridge(x: number): number {
   const peak = (at: number, height: number, width: number) => height * Math.exp(-((Math.abs(x - at) / width) ** 1.25));
-  const height = Math.max(peak(445, 96, 95), peak(600, 62, 70), peak(330, 66, 60), peak(720, 48, 80), peak(150, 50, 120), 30);
+  const height = Math.max(peak(445, 96, 95), peak(600, 62, 70), peak(330, 66, 60), peak(720, 48, 80), peak(150, 50, 120), peak(-60, 58, 60), peak(-215, 88, 90), peak(905, 66, 60), peak(1015, 98, 95), 30);
   return 418 - height - (layered(x * 0.045, 3, 5) - 0.5) * 34;
 }
 function rockHeight(px: number, py: number): number {
@@ -52,34 +54,37 @@ function rockColor(x: number, y: number, top: number): Rgb {
   return mix(color, [164, 192, 222], 0.16 + clamp(depth / 110) * 0.42);
 }
 function skyColor(x: number, y: number): Rgb {
-  const t = y / 420;
+  // Sopra il quadro dell'originale il blu scurisce più piano e le nuvole si diradano: l'ultima riga deve potersi allungare.
+  const t = y < 0 ? y / 1200 : y / 420;
+  const clear = clamp((y - TOP) / 90);
   const blue = t < 0.55 ? mix([36, 92, 176], [96, 156, 222], t / 0.55) : mix([96, 156, 222], [206, 227, 243], (t - 0.55) / 0.45);
   const warp = layered(x * 0.004 + 3, y * 0.006, 4) * 2.2;
   const [u, v] = [x * 0.0042 + y * 0.0022 + warp, y * 0.0105 - x * 0.0028 + warp * 0.7];
   const density = layered(u, v, 7);
   const cover = clamp((density - 0.47) * 3.6);
   const light = clamp(0.72 + (density - layered(u - 0.05, v - 0.09, 5)) * 6);
-  return mix(blue, mix([158, 184, 216], [255, 254, 250], light), cover * cover * (3 - 2 * cover) * 0.9);
+  return mix(blue, mix([158, 184, 216], [255, 254, 250], light), cover * cover * (3 - 2 * cover) * 0.9 * clear);
 }
 
 function skyAndMountains(g: Context): void {
-  const [width, height] = [800 * SCENE_SCALE, HORIZON * SCENE_SCALE];
+  const [width, height] = [SPAN * SCENE_SCALE, (HORIZON - TOP) * SCENE_SCALE];
   const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext("2d")!;
   const image = context.createImageData(width, height);
   for (let x = 0; x < width; x++) {
-    const top = ridge(x / SCENE_SCALE);
+    const px = LEFT + x / SCENE_SCALE;
+    const top = ridge(px);
     for (let y = 0; y < height; y++) {
-      const [px, py] = [x / SCENE_SCALE, y / SCENE_SCALE];
+      const py = TOP + y / SCENE_SCALE;
       image.data.set([...(py > top ? rockColor(px, py, top) : skyColor(px, py)), 255], (y * width + x) * 4);
     }
   }
   context.putImageData(image, 0, 0);
-  g.drawImage(canvas, 0, 0, 800, HORIZON);
+  g.drawImage(canvas, LEFT, TOP, SPAN, HORIZON - TOP);
   g.save();
   g.globalCompositeOperation = "screen";
   g.fillStyle = shade(g.createRadialGradient(60, -40, 10, 60, -40, 520), [0, "rgba(255,244,214,.55)"], [1, "rgba(255,244,214,0)"]);
-  g.fillRect(0, 0, 800, HORIZON);
+  g.fillRect(LEFT, TOP, SPAN, HORIZON - TOP);
   g.restore();
 }
 
@@ -166,11 +171,11 @@ function leafyTree(g: Context, random: () => number): void {
 
 function meadow(g: Context, random: () => number): void {
   g.fillStyle = "#2f6a1c";
-  g.fillRect(0, 418, 800, 182);
+  g.fillRect(LEFT, 418, SPAN, 182);
   for (let y = 420; y < 606; y += 1.15) {
     const t = (y - 412) / 190;
-    for (let i = 150 - t * 70; i > 0; i--) {
-      const [x, height, width] = [random() * 820 - 10, (10 + t * 62) * (0.55 + random() * 0.75), 0.7 + t * 2.3];
+    for (let i = (150 - t * 70) * (SPAN / 800); i > 0; i--) {
+      const [x, height, width] = [lerp(LEFT - 10, RIGHT + 10, random()), (10 + t * 62) * (0.55 + random() * 0.75), 0.7 + t * 2.3];
       const [bend, light] = [(random() - 0.5) * height * 0.62, random()];
       const tip = mix(mix([84, 150, 32], [206, 226, 84], light), [60, 130, 40], noise(x * 0.012, y * 0.03) * 0.55);
       const root = mix([22, 66, 16], [46, 100, 24], light);
@@ -194,6 +199,16 @@ function background(g: Context): void {
   pine(g, random, 46, 208, 428, 128, 330, 0.08);
   pine(g, random, 197, 76, 432, 232, 620, 0);
   leafyTree(g, random);
+  // Gli abeti che si vedono solo sugli schermi larghi.
+  const sides = seeded(11);
+  pine(g, sides, -70, 336, 424, 58, 140, 0.28);
+  pine(g, sides, -262, 344, 424, 52, 130, 0.3);
+  pine(g, sides, 872, 340, 424, 54, 130, 0.29);
+  pine(g, sides, 1078, 330, 424, 60, 150, 0.27);
+  pine(g, sides, -212, 226, 428, 120, 310, 0.1);
+  pine(g, sides, 1032, 250, 428, 104, 280, 0.12);
+  pine(g, sides, -128, 128, 431, 190, 520, 0.02);
+  pine(g, sides, 938, 110, 431, 204, 560, 0.02);
   meadow(g, random);
 }
 
