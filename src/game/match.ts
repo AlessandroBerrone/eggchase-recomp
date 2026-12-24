@@ -25,7 +25,7 @@ export const HEN_SOUNDS = 9;
 export type PopupName = "one1" | "one2" | "one3" | "five" | "ten" | "minus";
 export type StainName = "egg1" | "egg2" | "dropping";
 export interface Clip { x: number; frame: number }
-export type MatchEvent = { type: "cluck"; sound: number } | { type: "silence" } | { type: "over" };
+export type MatchEvent = { type: "cluck"; sound: number } | { type: "caught" | "missed"; kind: Kind } | { type: "silence" } | { type: "over" };
 
 /** Fonte del caso, sostituibile nei test. */
 export interface Luck {
@@ -81,7 +81,7 @@ export class Match {
       const landed = this.falling?.frame === FALL_FRAMES;
       this.animate(events);
       if (this.phase === "playing" && (landed || !this.falling)) {
-        if (this.falling) this.judge(this.falling);
+        if (this.falling) events.push(this.judge(this.falling));
         this.lay(events);
       }
     }
@@ -125,17 +125,20 @@ export class Match {
     this.busy[markerOf(name)] = true;
   }
 
-  private judge({ kind, x }: { kind: Kind; x: number }): void {
+  private judge({ kind, x }: { kind: Kind; x: number }): MatchEvent {
     if (this.basketX >= x + CATCH_LEFT && this.basketX <= x + CATCH_RIGHT) {
       this.caught[kind]++;
       this.score += POINTS[kind];
       this.showPopup(this.popupFor(kind), this.basketX + POPUP_OFFSET);
-    } else if (kind === "dropping") {
+      return { type: "caught", kind };
+    }
+    if (kind === "dropping") {
       this.stains.dropping = x;
     } else {
       this.missed++;
       this.stains[this.luck.fraction() > 0.5 ? "egg1" : "egg2"] = x;
     }
+    return { type: "missed", kind };
   }
 
   private popupFor(kind: Kind): PopupName {
