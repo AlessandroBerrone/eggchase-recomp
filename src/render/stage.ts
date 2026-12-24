@@ -1,11 +1,15 @@
 import type { Rgba } from "../extract/reader.ts";
-import { HENS_X, OFFSTAGE, type Kind, type Match, type PopupName, type StainName } from "../game/match.ts";
+import { EndlessMatch } from "../game/endless.ts";
+import { HENS_X, OFFSTAGE, POPUP_POINTS, type Kind, type Match, type PopupName, type StainName } from "../game/match.ts";
+import type { Translation } from "./english.ts";
 
 /** Ciò che gli script dell'originale cambiano in una clip: posizione (in pixel), fotogramma, colore. */
 export interface ClipState {
   x?: number;
   frame?: number;
   color?: Rgba;
+  /** Numero da scrivere al posto di quello disegnato. */
+  label?: string | undefined;
   /** Quanto si è già passati dal fotogramma precedente a questo, da 0 a 1. Se manca, il fotogramma è fermo. */
   tween?: number | undefined;
 }
@@ -29,6 +33,8 @@ export interface Stage {
   depths?: readonly [from: number, to: number] | undefined;
   /** Mostra le traduzioni al posto dei testi tedeschi. */
   english?: boolean;
+  /** Altri testi da sostituire: valgono più delle traduzioni. */
+  texts?: Readonly<Record<number, Translation>> | undefined;
 }
 
 const TITLE_FRAME = 1;
@@ -74,6 +80,13 @@ export function creditsStage(): Stage {
   return { frame: CREDITS_FRAME, clips: {}, unnamed: {}, text: {} };
 }
 
+/** Chi cade più in fretta dell'originale salta fotogrammi: qui si trova quello giusto anche fra un tick e l'altro. */
+function fallAt({ frame, step }: { frame: number; step: number }, progress: number | undefined): ClipState {
+  if (step === 1) return { frame, tween: progress };
+  const at = Math.max(0, frame - step + step * (progress ?? 1));
+  return { frame: Math.min(LANDED - 1, Math.floor(at) + 1), tween: at % 1 };
+}
+
 /** `live` serve a muoversi anche fra un fotogramma del gioco e l'altro: dov'è il puntatore e quanto manca al prossimo. */
 export function matchStage(match: Match, live?: { mouseX: number; progress: number }): Stage {
   if (match.tick === 0) return titleStage();
@@ -84,16 +97,18 @@ export function matchStage(match: Match, live?: { mouseX: number; progress: numb
     korb_hg: { x: basketX - 400 },
     korb_vg: { x: basketX - 66 },
   };
-  if (match.secondsLeft <= LOW_TIME) clips["timecolor"] = { color: RED };
+  const [left, low] = match instanceof EndlessMatch ? [match.lives, 1] : [match.secondsLeft, LOW_TIME];
+  if (left <= low) clips["timecolor"] = { color: RED };
   HENS_X.forEach((_, i) => (clips[`huhn${i + 1}`] = { frame: match.hens[i]! }));
   for (const [name, clip] of Object.entries(POPUP_CLIPS)) {
-    const { x, frame } = match.popups[name as PopupName];
-    clips[clip] = { x, frame: Math.max(1, frame), tween: frame < POPUP_END ? tween : undefined };
+    const { x, frame, points } = match.popups[name as PopupName];
+    const label = points === POPUP_POINTS[name as PopupName] ? undefined : String(points);
+    clips[clip] = { x, label, frame: Math.max(1, frame), tween: frame < POPUP_END ? tween : undefined };
   }
   for (const [name, clip] of Object.entries(STAIN_CLIPS)) clips[clip] = { x: match.stains[name as StainName] };
   for (const [kind, clip] of Object.entries(FALLING_CLIPS)) {
     const falling = match.falling?.kind === kind && match.falling.frame < LANDED ? match.falling : undefined;
-    clips[clip] = falling ? { x: falling.x, frame: falling.frame, tween } : { x: OFFSTAGE };
+    clips[clip] = falling ? { x: falling.x, ...fallAt(falling, tween) } : { x: OFFSTAGE };
   }
   return {
     frame: match.phase === "countdown" ? match.tick + 1 : match.phase === "playing" ? PLAY_FRAME : OVER_FRAME,
@@ -102,7 +117,7 @@ export function matchStage(match: Match, live?: { mouseX: number; progress: numb
     unnamed: {},
     text: {
       punkte: String(match.score),
-      zeit: String(match.secondsLeft),
+      zeit: String(left),
       st_normal: String(match.caught.normal),
       st_silber: String(match.caught.silver),
       st_gold: String(match.caught.gold),

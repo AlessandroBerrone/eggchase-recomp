@@ -66,9 +66,20 @@ body > p { color: #fff; font: 16px sans-serif; }
 #actions button { border: 0; padding: 4px; background: none; color: #fff; font: bold 20px Arial, Helvetica, sans-serif; cursor: pointer; }
 #actions span { color: #ffa800; }
 
-/* Sotto START, largo come il riquadro del 2001. Sembra disegnato, ma è un pulsante della pagina. */
-#title-options { position: absolute; left: 280px; top: 418px; width: 241px; height: 42px; border: 0; padding: 0; background: rgb(0 0 0 / 0.5); color: #fff; font: bold 22px/1 Arial, Helvetica, sans-serif; cursor: pointer; }
-#title-options:hover { color: #ffa800; }
+/* Sotto START, larghi come il riquadro del 2001. Sembrano disegnati, ma sono pulsanti della pagina. */
+:is(#title-endless, #title-options) { position: absolute; left: 280px; top: 418px; width: 241px; height: 42px; border: 0; padding: 0; background: rgb(0 0 0 / 0.5); color: #fff; font: bold 22px/1 Arial, Helvetica, sans-serif; cursor: pointer; }
+#title-options { top: 464px; }
+:is(#title-endless, #title-options):hover { color: #ffa800; }
+
+/* Livello e combo: sotto il filo, ai lati, dove non cade niente. */
+#endless-hud { position: absolute; inset: 0; color: #fff; font: bold 14px/1 var(--font, Arial, Helvetica, sans-serif); text-align: center; pointer-events: none; }
+#endless-hud p { position: absolute; margin: 0; box-sizing: border-box; background: var(--panel, rgb(0 0 0 / 0.6)); }
+:is(#hud-level, #hud-combo) { top: 142px; width: 78px; height: 64px; padding-top: 9px; }
+#endless-hud b { display: block; margin-top: 5px; color: var(--accent, #ffa800); font-size: 26px; }
+#hud-level { left: 8px; }
+#hud-combo { right: 8px; }
+#hud-combo i { position: absolute; inset: auto 8px 6px; height: 4px; background: linear-gradient(var(--accent, #ffa800) 0 0) 0 / calc(100% * var(--filled, 0)) 100% no-repeat rgb(255 255 255 / 0.25); }
+#endless-hud #hud-rules { left: 200px; top: 142px; width: 400px; padding: 10px; font-size: 18px; line-height: 1.35; white-space: pre-line; }
 #fullscreen { bottom: max(8px, var(--safe-bottom)); }
 #fullscreen[aria-pressed="true"] { background: #ffa800; color: #000; }
 #pause-button { top: max(8px, var(--safe-top)); }
@@ -134,7 +145,9 @@ label.row, .row input { cursor: pointer; }
   & #actions button { min-width: 170px; padding: 11px 20px; border-radius: 12px; background: var(--button); color: var(--button-text); font: 600 18px/1.1 var(--font); font-size: 0; }
   & #actions button:hover { filter: brightness(1.12); }
   & #actions span { color: inherit; font-size: 18px; }
-  & #title-options { left: 300px; top: 386px; width: 200px; height: 46px; border-radius: 10px; font: 600 20px/1 var(--font); }
+  & :is(#title-endless, #title-options) { left: 300px; top: 386px; width: 200px; height: 46px; border-radius: 10px; font: 600 20px/1 var(--font); }
+  & #title-options { top: 442px; }
+  & #endless-hud p { border-radius: 10px; }
   & :is(#pause-button, #fullscreen, #records-button, dialog form button) { border-radius: 10px; }
   & dialog { border-radius: 14px; }
   & .choices button:first-child { border-radius: 8px 0 0 8px; }
@@ -142,9 +155,12 @@ label.row, .row input { cursor: pointer; }
 }
 :root[data-look="cartoon"] #highscores { border: 4px solid #1d1433; padding: 16px 28px; }
 :root[data-look="cartoon"] #actions button { border: 3px solid #1d1433; }
-:root[data-look="hd"] #title-options { background: rgb(150 195 255 / 0.16); color: #ffd45c; }
-:root[data-look="hd"] #title-options:hover { background: rgb(150 195 255 / 0.32); }
-:root[data-look="cartoon"] #title-options { border: 3px solid #1d1433; border-radius: 20px; background: #0fa7d8; color: #fff; }
-:root[data-look="cartoon"] #title-options:hover { background: #38c4ee; }
-:root[data-look="cartoon"] :is(dialog, dialog form button, #pause-button) { border: 3px solid #1d1433; }
+:root[data-look="hd"] :is(#title-endless, #title-options) { background: rgb(150 195 255 / 0.16); color: #ffd45c; }
+:root[data-look="hd"] :is(#title-endless, #title-options):hover { background: rgb(150 195 255 / 0.32); }
+:root[data-look="cartoon"] :is(#title-endless, #title-options) { border: 3px solid #1d1433; border-radius: 20px; background: #0fa7d8; color: #fff; }
+:root[data-look="cartoon"] :is(#title-endless, #title-options):hover { background: #38c4ee; }
+:root[data-look="cartoon"] :is(#endless-hud p, dialog, dialog form button, #pause-button) { border: 3px solid #1d1433; }
 :root[data-look="cartoon"] #pause-button { padding: 7px; }
+:root[data-look="cartoon"] :is(#hud-level, #hud-combo) { padding-top: 5px; }
+:root[data-look="cartoon"] #endless-hud b { margin-top: 3px; }
+:root[data-look="cartoon"] #hud-combo i { bottom: 5px; }
