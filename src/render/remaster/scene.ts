@@ -1,10 +1,11 @@
-import { HENS_X, OFFSTAGE, type Kind, type Match, type PopupName, type StainName } from "../../game/match.ts";
+import { EndlessMatch } from "../../game/endless.ts";
+import { HENS_X, OFFSTAGE, type Kind, type Match, type StainName } from "../../game/match.ts";
 import type { Look, View } from "../look.ts";
 import { drawRing } from "../ring.ts";
 import { BUTTONS } from "../stage.ts";
 import { HEIGHT, WIDTH } from "../viewport.ts";
 import { clamp, SpriteCache, type Context, type Rect } from "./draw.ts";
-import { blinkAt, fallHeight, layingAt, popIn } from "./motion.ts";
+import { blinkAt, fallHeight, layingAt, popIn, within } from "./motion.ts";
 import { CREDITS_TITLE, SCENE_TEXTS } from "./texts.ts";
 
 /** Da dove a dove si disegna il paesaggio ai lati del quadro: basta per lo schermo più largo ammesso. */
@@ -60,7 +61,6 @@ export interface Style {
   send(g: Context, x: number, y: number): void;
 }
 
-const POPUP_POINTS: Readonly<Record<PopupName, number>> = { one1: 1, one2: 1, one3: 1, five: 5, ten: 10, minus: -10 };
 const POPUP_FRAMES = 50;
 
 const START: Rect = { x: 300, y: 320, width: 200, height: 56 };
@@ -140,7 +140,7 @@ export class Remaster implements Look {
     HENS_X.forEach((x, i) => {
       const [dx, dy] = [targetX - x, targetY - 40];
       const distance = Math.max(60, Math.hypot(dx, dy));
-      const laying = view.screen === "match" ? layingAt(view.match.hens[i]!, view.progress) : 0;
+      const laying = view.screen === "match" ? layingAt(view.match.hens[i]!, within(view.progress, view.match.henStep)) : 0;
       const pose = { laying, blink: blinkAt(view.time, i), lookX: dx / distance, lookY: dy / distance };
       this.at(g, x, 0, () => this.style.hen(g, this.cache, i, pose));
     });
@@ -151,8 +151,8 @@ export class Remaster implements Look {
     const texts = SCENE_TEXTS[view.language];
     this.hens(g, view, view.mouseX, view.mouseY);
     this.at(g, WIDTH / 2, texts.titleY + Math.sin(view.time / 900) * 3, () => this.logo(g, texts.title));
-    // Sotto START la pagina mette il pulsante delle opzioni.
-    style.panel(g, { x: 284, y: 304, width: 232, height: 142 });
+    // Sotto START la pagina mette i pulsanti dell'altra modalità e delle opzioni.
+    style.panel(g, { x: 284, y: 304, width: 232, height: 198 });
     style.button(g, START, texts.start, "start", this.stateOf(view, BUTTONS.start));
     this.ring(g, view, BUTTONS.start, START);
     // Negli schermi quasi quadrati sotto non c'è posto accanto ai pulsanti della pagina.
@@ -178,11 +178,11 @@ export class Remaster implements Look {
     const { match, progress } = view;
     for (const name of ["egg1", "egg2", "dropping"] as const) this.stain(g, view, name);
 
-    const popups = (Object.entries(match.popups) as [PopupName, { x: number; frame: number }][])
-      .filter(([, { x, frame }]) => x !== OFFSTAGE && frame < POPUP_FRAMES);
+    const popups = Object.values(match.popups)
+      .filter(({ x, frame }) => x !== OFFSTAGE && frame < POPUP_FRAMES);
     // Il cesto segue il puntatore a ogni disegno; la presa si decide comunque nel fotogramma del gioco.
     const basketX = view.mouseX + BASKET_OFFSET;
-    const age = Math.min(...popups.map(([, { frame }]) => frame - 1 + progress));
+    const age = Math.min(...popups.map(({ frame }) => frame - 1 + progress));
     const squash = age < 8 ? Math.sin((age / 8) * Math.PI * 2) * 0.12 * (1 - age / 8) : 0;
     const eggs = (["gold", "silver", "normal"] as const).flatMap((kind) => Array(Math.min(match.caught[kind], 5)).fill(kind));
     const seen = [...new Set(eggs), ...eggs.filter((kind) => kind === "normal").slice(1)].slice(0, 4);
@@ -190,8 +190,8 @@ export class Remaster implements Look {
 
     let [targetX, targetY] = [basketX, BASKET_Y];
     if (match.falling) {
-      const { kind, x, frame } = match.falling;
-      const frames = clamp(frame - 2 + progress, 0, 19);
+      const { kind, x, frame, step } = match.falling;
+      const frames = clamp(frame - 2 + within(progress, step), 0, 19);
       const y = fallHeight(frames);
       [targetX, targetY] = [x, y];
       this.at(g, x + FALLING_OFFSET, y, () => style.falling(g, cache, kind, frames / 19, view.time), popIn(0.35 + frames / 4));
@@ -200,11 +200,11 @@ export class Remaster implements Look {
     style.foreground(g, view.time, view.area, this.cache);
     this.hens(g, view, targetX, targetY);
 
-    for (const [name, { x, frame }] of popups) {
+    for (const { x, frame, points } of popups) {
       const t = clamp((frame - 1 + progress) / (POPUP_FRAMES - 1));
       g.globalAlpha = Math.min(1, (1 - t) * 1.6);
       this.at(g, x + POPUP_OFFSET + Math.sin(t * 9) * 7, 418 - 90 * t, () => {
-        cache.draw(g, `popup-${POPUP_POINTS[name]}`, { x: -70, y: -50, width: 140, height: 90 }, (context) => style.popup(context, POPUP_POINTS[name]));
+        cache.draw(g, `popup-${points}`, { x: -70, y: -50, width: 140, height: 90 }, (context) => style.popup(context, points));
       }, popIn(t * 8));
       g.globalAlpha = 1;
     }
@@ -228,9 +228,11 @@ export class Remaster implements Look {
   }
 
   private bar(g: Context, { match, language, area }: View): void {
-    const { score, time } = SCENE_TEXTS[language];
+    const { score, time, lives } = SCENE_TEXTS[language];
+    // Senza limite di tempo, al suo posto si contano le vite.
+    const [left, low, label] = match instanceof EndlessMatch ? [match.lives, 1, lives] : [match.secondsLeft, LOW_TIME, time];
     const counters: Counters = {
-      score: String(match.score), time: String(match.secondsLeft), low: match.secondsLeft <= LOW_TIME, labels: { score, time },
+      score: String(match.score), time: String(left), low: left <= low, labels: { score, time: label },
       caught: [
         { item: "normal", count: match.caught.normal }, { item: "silver", count: match.caught.silver },
         { item: "gold", count: match.caught.gold }, { item: "missed", count: match.missed }, { item: "dropping", count: match.caught.dropping },

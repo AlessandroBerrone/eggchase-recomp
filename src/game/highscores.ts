@@ -1,8 +1,11 @@
+import type { Mode } from "./match.ts";
+
 /** Classifica locale. L'originale inviava questi stessi dati a un sito; qui restano sul computer. */
 export interface Score { name: string; comment: string; points: number; date: string }
 
 export const MAX_SCORES = 10;
-const KEY = "eggchase.highscores";
+/** I punteggi delle due modalità non si possono confrontare: ognuna ha la sua classifica. */
+const KEYS: Readonly<Record<Mode, string>> = { classic: "eggchase.highscores", endless: "eggchase.highscores.endless" };
 
 function isScore(value: unknown): value is Score {
   if (typeof value !== "object" || value === null) return false;
@@ -13,10 +16,12 @@ function isScore(value: unknown): value is Score {
 export class Highscores {
   private scores: Score[];
   private readonly storage: Pick<Storage, "getItem" | "setItem"> | undefined;
+  private readonly key: string;
 
   /** Senza `storage`, per esempio se il browser lo blocca, la classifica dura finché la pagina è aperta. */
-  constructor(storage: Pick<Storage, "getItem" | "setItem"> | undefined) {
+  constructor(storage: Pick<Storage, "getItem" | "setItem"> | undefined, mode: Mode = "classic") {
     this.storage = storage;
+    this.key = KEYS[mode];
     this.scores = this.read();
   }
 
@@ -33,7 +38,7 @@ export class Highscores {
     if (position >= MAX_SCORES) return undefined;
     this.scores = this.scores.toSpliced(position, 0, score).slice(0, MAX_SCORES);
     try {
-      this.storage?.setItem(KEY, JSON.stringify(this.scores));
+      this.storage?.setItem(this.key, JSON.stringify(this.scores));
     } catch (error) {
       console.error("Classifica non salvata", error);
     }
@@ -42,7 +47,7 @@ export class Highscores {
 
   private read(fallback: Score[] = []): Score[] {
     try {
-      const saved: unknown = JSON.parse(this.storage?.getItem(KEY) ?? "null");
+      const saved: unknown = JSON.parse(this.storage?.getItem(this.key) ?? "null");
       if (!Array.isArray(saved)) return fallback;
       return saved.filter(isScore).sort((a, b) => b.points - a.points).slice(0, MAX_SCORES);
     } catch (error) {

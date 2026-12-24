@@ -2,7 +2,8 @@ import "@fontsource/lilita-one/latin-400.css";
 import "@fontsource/rubik/latin-600.css";
 import { HenSounds } from "./audio.ts";
 import { Highscores } from "./game/highscores.ts";
-import { Match, TICK_MS } from "./game/match.ts";
+import { newMatch } from "./game/endless.ts";
+import { TICK_MS, type Mode } from "./game/match.ts";
 import { Updates } from "./pwa/updates.ts";
 import { loadLibrary } from "./render/library.ts";
 import { TOUCH } from "./render/device.ts";
@@ -13,6 +14,7 @@ import { BUTTONS, FIELDS, OVER_FRAME } from "./render/stage.ts";
 import { BASKET_REACH, fitStage, MAX_RATIO, visibleArea, WIDTH } from "./render/viewport.ts";
 import { readSetting, writeSetting } from "./settings.ts";
 import { Gamepads, type Direction, type PadButton } from "./ui/gamepad.ts";
+import { EndlessHud } from "./ui/hud.ts";
 import { applyLanguage, savedLanguage, type Language } from "./ui/language.ts";
 import { applyViewSize, lockLandscape, toView, viewSize } from "./ui/landscape.ts";
 import { moveFocus } from "./ui/navigation.ts";
@@ -32,6 +34,7 @@ const keyboard = (navigator as Navigator & { keyboard?: { lock?(keys: string[]):
 
 const stage = document.querySelector<HTMLElement>("#stage")!;
 const canvas = document.querySelector("canvas")!;
+const endlessButton = document.querySelector<HTMLButtonElement>("#title-endless")!;
 const optionsButton = document.querySelector<HTMLButtonElement>("#title-options")!;
 const fullscreenButton = document.querySelector<HTMLButtonElement>("#fullscreen")!;
 const pauseButton = document.querySelector<HTMLButtonElement>("#pause-button")!;
@@ -40,7 +43,8 @@ const context = canvas.getContext("2d", { alpha: false })!;
 interface Setup { renderer: Renderer; looks: LookLoader; look: Look; lookName: LookName; storage: Storage | undefined; newSounds: () => HenSounds }
 
 function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): Updates {
-  const highscores = new Highscores(storage);
+  const highscores = { classic: new Highscores(storage), endless: new Highscores(storage, "endless") };
+  const hud = new EndlessHud();
   let language = savedLanguage(storage);
   let screen: Screen = "title";
   /** Nell'originale era vero: qui il puntatore in partita si mostra solo a chi lo chiede. */
@@ -52,7 +56,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   const pads = new Gamepads();
   /** Se l'ultimo comando è arrivato da un gamepad. */
   let usingPad = false;
-  let match = new Match();
+  let match = newMatch("classic");
   let sounds: HenSounds | undefined;
   let pointed: View["pointed"];
   /** Posizione in classifica dell'ultima partita. */
@@ -94,8 +98,9 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     showPointer();
     // Nella schermata finale coprirebbe i contatori.
     fullscreenButton.hidden = !document.fullscreenEnabled || next === "match" || next === "form";
-    optionsButton.hidden = next !== "title";
+    endlessButton.hidden = optionsButton.hidden = next !== "title";
     pauseButton.hidden = next !== "match";
+    hud.update(next === "match" ? match : undefined);
     guardEscape();
     pads.settle();
     if (usingPad) select(titleOrCredits()?.initial);
@@ -133,9 +138,10 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
       if (lookName === next) lookName = LOOKS.find((name) => name === document.documentElement.dataset["look"])!;
     }
   };
-  const play = () => {
+  /** Rigiocare e ricominciare restano nella modalità dell'ultima partita. */
+  const play = (mode: Mode = match.mode) => {
     void lockLandscape();
-    match = new Match(undefined, performance.now());
+    match = newMatch(mode, undefined, performance.now());
     sounds ??= newSounds();
     sounds.setPaused(false);
     lag = 0;
@@ -203,16 +209,16 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     },
     (name, comment) => {
       // Senza nome l'originale non registrava il punteggio.
-      latest = name ? highscores.add({ name, comment, points: match.score, date: new Date().toISOString() }) : undefined;
+      latest = name ? highscores[match.mode].add({ name, comment, points: match.score, date: new Date().toISOString() }) : undefined;
       show("highscores");
-      table.show(highscores.list(), latest, language);
+      table.show(highscores[match.mode].list(), latest, language, match.mode);
     },
   );
-  const table = new ScoreTable(play, () => show("credits"));
+  const table = new ScoreTable(() => play(), () => show("credits"));
 
   const press = (button: number | undefined) => {
     switch (button) {
-      case BUTTONS.start: play(); break;
+      case BUTTONS.start: play("classic"); break;
       case BUTTONS.hideCursor:
       case BUTTONS.showCursor:
         setShowCursor(button === BUTTONS.showCursor);
@@ -264,7 +270,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   };
   /** Le schermate con pulsanti disegnati, che non possono avere il fuoco: qui i pulsanti si scorrono in ordine. */
   const titleOrCredits = (): { initial: number; items: (number | HTMLElement)[] } | undefined => {
-    if (screen === "title") return { initial: BUTTONS.start, items: [BUTTONS.start, optionsButton, fullscreenButton].filter((item) => typeof item === "number" || !item.hidden) };
+    if (screen === "title") return { initial: BUTTONS.start, items: [BUTTONS.start, endlessButton, optionsButton, fullscreenButton].filter((item) => typeof item === "number" || !item.hidden) };
     if (screen === "credits") return { initial: BUTTONS.close, items: [BUTTONS.mail, BUTTONS.website, BUTTONS.close] };
     return undefined;
   };
@@ -302,7 +308,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     } else if (screen === "match") {
       if (button === "pause") pause();
     } else if (screen === "form") form.press(button);
-    else if (screen === "title" && button === "pause") play();
+    else if (screen === "title" && button === "pause") play("classic");
     else if (button === "back") return;
     else if (pointed) press(pointed.button);
     else if (focused instanceof HTMLButtonElement) focused.click();
@@ -317,7 +323,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     if (input.active) setUsingPad(true);
     for (const button of input.pressed) padPress(button);
     if (screen === "match" && !menu.open) {
-      if (input.move) mouseX = Math.max(BASKET_REACH[0], Math.min(BASKET_REACH[1], mouseX + (input.move * PAD_SPEED * elapsed) / 1000));
+      if (input.move) mouseX = Math.max(BASKET_REACH[0], Math.min(BASKET_REACH[1], mouseX + (input.move * PAD_SPEED * match.pace * elapsed) / 1000));
     } else if (input.step && !(waking && pointed)) padStep(input.step);
   };
 
@@ -344,6 +350,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     point(event, "over");
     press(pointed?.button);
   });
+  endlessButton.addEventListener("click", () => play("endless"));
   optionsButton.addEventListener("click", () => options.show());
   document.querySelector("#pause-options")!.addEventListener("click", () => options.show());
   fullscreenButton.addEventListener("click", toggleFullscreen);
@@ -412,6 +419,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
           form.show();
         }
       }
+      if (screen === "match") hud.update(match);
     }
     if (dirty || (look.animates(screen) && !menu.open)) {
       dirty = false;

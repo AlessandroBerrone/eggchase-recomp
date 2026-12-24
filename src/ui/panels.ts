@@ -1,4 +1,5 @@
 import type { Score } from "../game/highscores.ts";
+import type { Mode } from "../game/match.ts";
 import type { Box } from "../render/renderer.ts";
 import type { Direction, PadButton } from "./gamepad.ts";
 import { TEXTS, type Language } from "./language.ts";
@@ -75,6 +76,7 @@ export class ResultForm {
 
 export class ScoreTable {
   private readonly panel = element("highscores");
+  private readonly title = element("highscores-title");
   private readonly rows = element("scores");
   private readonly again = element<HTMLButtonElement>("again");
 
@@ -92,7 +94,10 @@ export class ScoreTable {
   }
 
   /** `latest` è la posizione del punteggio appena ottenuto. */
-  show(scores: readonly Score[], latest: number | undefined, language: Language): void {
+  show(scores: readonly Score[], latest: number | undefined, language: Language, mode: Mode): void {
+    const title = mode === "endless" ? "endlessTitle" : "title";
+    this.title.dataset["text"] = title;
+    this.title.textContent = TEXTS[language][title];
     const formatDate = new Intl.DateTimeFormat(TEXTS[language].locale, { day: "2-digit", month: "2-digit", year: "numeric" });
     this.rows.replaceChildren(...scores.map((score, i) => {
       const row = document.createElement("tr");

@@ -6,7 +6,7 @@ export const TICK_MS = 40;
 const FIRST_PLAY_TICK = 99;
 const MATCH_MS = 60_000;
 
-const FALL_FRAMES = 20;
+export const FALL_FRAMES = 20;
 const POPUP_FRAMES = 50;
 const HEN_FRAMES = 14;
 
@@ -25,6 +25,10 @@ export const HEN_SOUNDS = 9;
 export type PopupName = "one1" | "one2" | "one3" | "five" | "ten" | "minus";
 export type StainName = "egg1" | "egg2" | "dropping";
 export interface Clip { x: number; frame: number }
+/** Indicatore dei punti appena fatti. */
+export interface Popup extends Clip { points: number }
+/** `classic` è la partita dell'originale, da 60 secondi; `endless` sta in `endless.ts`. */
+export type Mode = "classic" | "endless";
 export type MatchEvent = { type: "cluck"; sound: number } | { type: "silence" } | { type: "over" };
 
 /** Fonte del caso, sostituibile nei test. */
@@ -36,7 +40,12 @@ export interface Luck {
 }
 export const realLuck: Luck = { integer: (n) => Math.floor(Math.random() * n), fraction: () => Math.random() };
 
+export const POPUP_POINTS: Readonly<Record<PopupName, number>> = { one1: 1, one2: 1, one3: 1, five: 5, ten: 10, minus: -10 };
+const hiddenPopup = (name: PopupName): Popup => ({ x: OFFSTAGE, frame: 0, points: POPUP_POINTS[name] });
+
+/** La partita dell'originale. Le altre modalità cambiano solo i metodi protetti. */
 export class Match {
+  readonly mode: Mode = "classic";
   tick = 0;
   phase: "countdown" | "playing" | "over" = "countdown";
   /** Posizione del cesto, cioè l'ultima letta dal mouse. */
@@ -45,15 +54,15 @@ export class Match {
   score = 0;
   missed = 0;
   readonly caught: Record<Kind, number> = { normal: 0, silver: 0, gold: 0, dropping: 0 };
-  /** Oggetto in caduta: sullo schermo fino al penultimo fotogramma, poi si valuta la presa. */
-  falling: (Clip & { kind: Kind }) | undefined;
+  /** Oggetto in caduta: sullo schermo fino al penultimo fotogramma, poi si valuta la presa. `step` sono i fotogrammi a ogni tick. */
+  falling: (Clip & { kind: Kind; step: number }) | undefined;
   /** 1 = ferma; da 2 a 14 = depone. */
   readonly hens: number[] = HENS_X.map(() => 1);
   /** Ultimo punto in cui ogni tipo di macchia è caduto: ne esiste una per tipo. */
   readonly stains: Record<StainName, number> = { egg1: OFFSTAGE, egg2: OFFSTAGE, dropping: OFFSTAGE };
-  readonly popups: Record<PopupName, Clip> = {
-    one1: { x: OFFSTAGE, frame: 0 }, one2: { x: OFFSTAGE, frame: 0 }, one3: { x: OFFSTAGE, frame: 0 },
-    five: { x: OFFSTAGE, frame: 0 }, ten: { x: OFFSTAGE, frame: 0 }, minus: { x: OFFSTAGE, frame: 0 },
+  readonly popups: Record<PopupName, Popup> = {
+    one1: hiddenPopup("one1"), one2: hiddenPopup("one2"), one3: hiddenPopup("one3"),
+    five: hiddenPopup("five"), ten: hiddenPopup("ten"), minus: hiddenPopup("minus"),
   };
 
   private readonly busy = { one1: false, one2: false, one3: false };
@@ -90,27 +99,45 @@ export class Match {
     return events;
   }
 
+  /** Quante volte più veloce dell'originale cade ciò che depongono le galline. */
+  get pace(): number { return 1; }
+  /** Fotogrammi di cui avanza a ogni tick una gallina che depone. */
+  get henStep(): number { return 1; }
+  /** Vero quando la partita finisce invece di deporre ancora. */
+  protected get ended(): boolean { return this.secondsLeft === 0; }
+  /** Fotogrammi di cui avanza a ogni tick il prossimo oggetto. */
+  protected get fallStep(): number { return 1; }
+  /** Ciò che è finito nel cesto: restituisce i punti che vale. */
+  protected award(kind: Kind): number { return POINTS[kind]; }
+  /** Un uovo si è rotto. */
+  protected broke(): void {}
+
   private get clock(): number { return this.startClock + this.tick * TICK_MS; }
 
   private begin(): void {
     this.phase = "playing";
     this.startSecond = Math.floor(this.clock / 1000) + 1;
     // Nell'originale gli indicatori partono tutti insieme, fuori dallo schermo.
-    for (const name of Object.keys(this.popups) as PopupName[]) this.showPopup(name, OFFSTAGE);
+    for (const name of Object.keys(this.popups) as PopupName[]) this.showPopup(name, OFFSTAGE, POPUP_POINTS[name]);
   }
 
-  private readClock(): void {
+  protected readClock(): void {
     this.secondsLeft = Math.max(0, Math.floor((MATCH_MS - this.clock) / 1000) + this.startSecond);
   }
 
   private animate(events: MatchEvent[]): void {
-    if (this.falling && this.falling.frame < FALL_FRAMES) this.falling.frame++;
+    if (this.falling && this.falling.frame < FALL_FRAMES) {
+      const next = this.falling.frame + this.falling.step;
+      // I passi non interi si sommano con un errore minimo.
+      this.falling.frame = next > FALL_FRAMES - 1e-6 ? FALL_FRAMES : next;
+    }
     this.hens.forEach((frame, i) => {
       if (frame === 1) return;
-      this.hens[i] = frame === HEN_FRAMES ? 1 : frame + 1;
-      if (frame === HEN_FRAMES) events.push({ type: "silence" });
+      this.hens[i] = frame === HEN_FRAMES ? 1 : Math.min(HEN_FRAMES, frame + this.henStep);
+      // A passo doppio il verso verrebbe troncato: lo ferma comunque quello dopo.
+      if (frame === HEN_FRAMES && this.henStep === 1) events.push({ type: "silence" });
     });
-    for (const [name, popup] of Object.entries(this.popups) as [PopupName, Clip][]) {
+    for (const [name, popup] of Object.entries(this.popups) as [PopupName, Popup][]) {
       if (popup.frame === POPUP_FRAMES) continue;
       popup.frame++;
       if (popup.frame < POPUP_FRAMES) continue;
@@ -120,21 +147,23 @@ export class Match {
     }
   }
 
-  private showPopup(name: PopupName, x: number): void {
-    this.popups[name] = { x, frame: 1 };
+  private showPopup(name: PopupName, x: number, points: number): void {
+    this.popups[name] = { x, frame: 1, points };
     this.busy[markerOf(name)] = true;
   }
 
   private judge({ kind, x }: { kind: Kind; x: number }): void {
     if (this.basketX >= x + CATCH_LEFT && this.basketX <= x + CATCH_RIGHT) {
       this.caught[kind]++;
-      this.score += POINTS[kind];
-      this.showPopup(this.popupFor(kind), this.basketX + POPUP_OFFSET);
+      const points = this.award(kind);
+      this.score += points;
+      this.showPopup(this.popupFor(kind), this.basketX + POPUP_OFFSET, points);
     } else if (kind === "dropping") {
       this.stains.dropping = x;
     } else {
       this.missed++;
       this.stains[this.luck.fraction() > 0.5 ? "egg1" : "egg2"] = x;
+      this.broke();
     }
   }
 
@@ -145,8 +174,8 @@ export class Match {
     return !this.busy.one1 ? "one1" : !this.busy.one2 ? "one2" : "one3";
   }
 
-  private lay(events: MatchEvent[]): void {
-    if (this.secondsLeft === 0) {
+  protected lay(events: MatchEvent[]): void {
+    if (this.ended) {
       this.phase = "over";
       this.falling = undefined;
       events.push({ type: "over" });
@@ -159,7 +188,7 @@ export class Match {
 
     const roll = this.luck.integer(100);
     const kind = roll >= 95 ? "gold" : roll >= 80 ? "silver" : roll >= 60 ? "dropping" : "normal";
-    this.falling = { kind, x: HENS_X[hen]!, frame: 1 };
+    this.falling = { kind, x: HENS_X[hen]!, frame: 1, step: this.fallStep };
   }
 }
 

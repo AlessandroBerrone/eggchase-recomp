@@ -734,7 +734,8 @@ export async function loadCartoon(): Promise<Style> {
       pill(g, 14, 530, 148, 50, FACE.up);
       pill(g, 172, 530, 124, 50, low ? "#ffb51c" : "#0fa7d8");
       write(g, labels.score, 27, 562, 19, "#ffffff", "left", 5);
-      write(g, score, 151, 566, 30, "#ffffff", "right");
+      // Senza limite di tempo i punti possono avere cinque cifre.
+      write(g, score, 151, 566, score.length > 3 ? 24 : 30, "#ffffff", "right");
       write(g, labels.time, 185, 562, 19, "#ffffff", "left", 5);
       write(g, time, 286, 566, 30, "#ffffff", "right");
       pill(g, 308, 530, 478, 50, "#291a56");
