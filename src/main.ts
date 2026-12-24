@@ -4,6 +4,7 @@ import { HenSounds } from "./audio.ts";
 import { Highscores } from "./game/highscores.ts";
 import { newMatch } from "./game/endless.ts";
 import { TICK_MS, type Mode } from "./game/match.ts";
+import { CLASSIC_GOALS, Progress, type Outcome } from "./game/progress.ts";
 import { Updates } from "./pwa/updates.ts";
 import { loadLibrary } from "./render/library.ts";
 import { TOUCH } from "./render/device.ts";
@@ -19,7 +20,7 @@ import { applyLanguage, savedLanguage, type Language } from "./ui/language.ts";
 import { applyViewSize, lockLandscape, toView, viewSize } from "./ui/landscape.ts";
 import { moveFocus } from "./ui/navigation.ts";
 import { OptionsMenu } from "./ui/options.ts";
-import { ResultForm, ScoreTable } from "./ui/panels.ts";
+import { ResultForm, ResultsPanel } from "./ui/panels.ts";
 import { PauseMenu, ResumeCount } from "./ui/pause.ts";
 import { CONTROLS, Drag, type Control } from "./ui/touch.ts";
 
@@ -37,14 +38,21 @@ const canvas = document.querySelector("canvas")!;
 const endlessButton = document.querySelector<HTMLButtonElement>("#title-endless")!;
 const optionsButton = document.querySelector<HTMLButtonElement>("#title-options")!;
 const fullscreenButton = document.querySelector<HTMLButtonElement>("#fullscreen")!;
+const recordsButton = document.querySelector<HTMLButtonElement>("#records-button")!;
 const pauseButton = document.querySelector<HTMLButtonElement>("#pause-button")!;
 const context = canvas.getContext("2d", { alpha: false })!;
 
 interface Setup { renderer: Renderer; looks: LookLoader; look: Look; lookName: LookName; storage: Storage | undefined; newSounds: () => HenSounds }
 
 function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): Updates {
-  const highscores = { classic: new Highscores(storage), endless: new Highscores(storage, "endless") };
+  /** Classifica e record: ogni modalità ha i suoi. Gli obiettivi ci sono solo per la partita classica. */
+  const boards = {
+    classic: { scores: new Highscores(storage), progress: new Progress(storage, "classic", CLASSIC_GOALS) },
+    endless: { scores: new Highscores(storage, "endless"), progress: new Progress(storage, "endless", []) },
+  };
   const hud = new EndlessHud();
+  // Chi giocava già ha punteggi in classifica, ma nessun record.
+  for (const { scores, progress } of Object.values(boards)) progress.include(scores.list()[0]?.points);
   let language = savedLanguage(storage);
   let screen: Screen = "title";
   /** Nell'originale era vero: qui il puntatore in partita si mostra solo a chi lo chiede. */
@@ -59,8 +67,8 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   let match = newMatch("classic");
   let sounds: HenSounds | undefined;
   let pointed: View["pointed"];
-  /** Posizione in classifica dell'ultima partita. */
-  let latest: number | undefined;
+  /** Record e obiettivi dell'ultima partita finita. */
+  let outcome: Outcome | undefined;
   let mouseX = 0;
   let mouseY = 0;
   /** Orologio delle animazioni di contorno: durante la pausa sta fermo. */
@@ -98,7 +106,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     showPointer();
     // Nella schermata finale coprirebbe i contatori.
     fullscreenButton.hidden = !document.fullscreenEnabled || next === "match" || next === "form";
-    endlessButton.hidden = optionsButton.hidden = next !== "title";
+    endlessButton.hidden = optionsButton.hidden = recordsButton.hidden = next !== "title";
     pauseButton.hidden = next !== "match";
     hud.update(next === "match" ? match : undefined);
     guardEscape();
@@ -209,12 +217,26 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     },
     (name, comment) => {
       // Senza nome l'originale non registrava il punteggio.
-      latest = name ? highscores[match.mode].add({ name, comment, points: match.score, date: new Date().toISOString() }) : undefined;
+      const { scores, progress } = boards[match.mode];
+      const rank = name ? scores.add({ name, comment, points: match.score, date: new Date().toISOString() }) : undefined;
       show("highscores");
-      table.show(highscores[match.mode].list(), latest, language, match.mode);
+      results.show(match.mode, scores.list(), progress, language, outcome && { result: match, outcome, rank });
     },
   );
-  const table = new ScoreTable(() => play(), () => show("credits"));
+  /** Di quale modalità si guardano i record. */
+  let browsed: Mode = "classic";
+  const results = new ResultsPanel({
+    again: () => play(),
+    next: () => show("credits"),
+    back: () => show("title"),
+    otherMode: () => showRecords(browsed === "classic" ? "endless" : "classic"),
+  });
+  const showRecords = (mode: Mode) => {
+    browsed = mode;
+    const { scores, progress } = boards[mode];
+    show("highscores");
+    results.show(mode, scores.list(), progress, language);
+  };
 
   const press = (button: number | undefined) => {
     switch (button) {
@@ -270,7 +292,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   };
   /** Le schermate con pulsanti disegnati, che non possono avere il fuoco: qui i pulsanti si scorrono in ordine. */
   const titleOrCredits = (): { initial: number; items: (number | HTMLElement)[] } | undefined => {
-    if (screen === "title") return { initial: BUTTONS.start, items: [BUTTONS.start, endlessButton, optionsButton, fullscreenButton].filter((item) => typeof item === "number" || !item.hidden) };
+    if (screen === "title") return { initial: BUTTONS.start, items: [BUTTONS.start, endlessButton, optionsButton, recordsButton, fullscreenButton].filter((item) => typeof item === "number" || !item.hidden) };
     if (screen === "credits") return { initial: BUTTONS.close, items: [BUTTONS.mail, BUTTONS.website, BUTTONS.close] };
     return undefined;
   };
@@ -309,7 +331,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
       if (button === "pause") pause();
     } else if (screen === "form") form.press(button);
     else if (screen === "title" && button === "pause") play("classic");
-    else if (button === "back") return;
+    else if (button === "back") results.goBack();
     else if (pointed) press(pointed.button);
     else if (focused instanceof HTMLButtonElement) focused.click();
     else select(titleOrCredits()?.initial);
@@ -353,6 +375,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   endlessButton.addEventListener("click", () => play("endless"));
   optionsButton.addEventListener("click", () => options.show());
   document.querySelector("#pause-options")!.addEventListener("click", () => options.show());
+  recordsButton.addEventListener("click", () => showRecords(match.mode));
   fullscreenButton.addEventListener("click", toggleFullscreen);
   pauseButton.addEventListener("click", pause);
   window.addEventListener("keydown", (event) => {
@@ -367,7 +390,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
       // Senza, lo stesso Esc chiuderebbe subito il menu appena aperto.
       event.preventDefault();
       pause();
-    }
+    } else if (key === "escape") results.goBack();
     // Funziona anche durante la partita, quando i pulsanti sono nascosti.
     if (key === "g") void setLook(LOOKS[(LOOKS.indexOf(lookName) + 1) % LOOKS.length]!);
   });
@@ -415,6 +438,8 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
         if (event.type === "cluck") void sounds?.play(event.sound);
         else sounds?.stop();
         if (event.type === "over") {
+          // Subito, e non dopo il nome: chi chiude la pagina qui non perde i record.
+          outcome = boards[match.mode].progress.record(match);
           show("form");
           form.show();
         }

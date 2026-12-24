@@ -27,16 +27,41 @@ body > p { color: #fff; font: 16px sans-serif; }
 #pad-hint { position: absolute; left: 100px; top: 480px; box-sizing: border-box; width: 600px; margin: 0; padding: 8px; background: rgb(0 0 0 / 0.6); color: #fff; font: bold 17px/1.2 Arial, Helvetica, sans-serif; text-align: center; white-space: pre; }
 :root:not([data-pad]) #pad-hint { display: none; }
 
-#highscores { position: absolute; left: 47px; top: 45px; box-sizing: border-box; width: 706px; height: 510px; padding: 24px 32px; background: rgb(0 0 0 / 0.8); color: #fff; font: 16px/1.2 Arial, Helvetica, sans-serif; text-align: center; }
-#highscores h1 { margin: 0 0 16px; font-size: 36px; }
+#highscores { position: absolute; left: 47px; top: 45px; box-sizing: border-box; width: 706px; height: 510px; padding: 20px 32px; background: rgb(0 0 0 / 0.8); color: #fff; font: 16px/1.2 Arial, Helvetica, sans-serif; text-align: center; }
+#tabs { display: flex; margin-bottom: 14px; }
+#tabs button { flex: 1; height: 44px; border: 0; border-bottom: 3px solid rgb(255 255 255 / 0.25); padding: 0 8px; background: none; color: #fff; font: inherit; font-size: 20px; font-weight: bold; cursor: pointer; }
+#tabs button:hover { background: rgb(255 255 255 / 0.1); }
+#tabs [aria-selected="true"] { border-color: var(--accent, #ffa800); color: var(--accent, #ffa800); }
 #highscores table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; }
 #highscores :is(th, td) { height: 30px; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #highscores th { color: #ffa800; }
-#highscores tr > :nth-child(1) { width: 48px; }
-#highscores tr > :nth-child(2) { width: 170px; }
-#highscores tr > :nth-child(4) { width: 64px; text-align: right; }
-#highscores tr > :nth-child(5) { width: 92px; text-align: right; }
+#scores-panel tr > :nth-child(1) { width: 48px; }
+#scores-panel tr > :nth-child(2) { width: 170px; }
+#scores-panel tr > :nth-child(4) { width: 64px; text-align: right; }
+#scores-panel tr > :nth-child(5) { width: 92px; text-align: right; }
 #highscores [aria-current] { color: #fc0; font-weight: bold; }
+#headline { display: flex; align-items: center; justify-content: center; gap: 14px; height: 50px; margin: 0 0 8px; font-size: 20px; }
+#headline strong { color: var(--accent, #ffa800); font-size: 46px; line-height: 1; }
+#headline .aside { opacity: 0.75; font-size: 16px; }
+.badge { border-radius: 4px; padding: 3px 7px; background: var(--accent, #ffa800); color: #241300; font-size: 13px; font-style: normal; font-weight: bold; line-height: 1; }
+#highscores #match-panel :is(th, td) { height: 34px; }
+#match-panel tr > :not(:first-child) { width: 170px; text-align: right; }
+#highscores #match-panel tbody th { color: inherit; font-weight: inherit; }
+#match-panel td .badge { margin-right: 10px; }
+#match-panel[data-browsing] .this-match { display: none; }
+#highscores #match-panel [data-item="eggs"], #match-panel [data-item="eggs"] ~ td { font-weight: bold; }
+#match-panel tbody th::before { content: ""; display: inline-block; width: 13px; height: 17px; margin: 0 12px 0 2px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--egg, none); vertical-align: -3px; }
+#match-panel [data-item="normal"] { --egg: radial-gradient(circle at 35% 30%, #fff, #e3d2bd); }
+#match-panel [data-item="silver"] { --egg: radial-gradient(circle at 35% 30%, #fff, #8c98a8); }
+#match-panel [data-item="gold"] { --egg: radial-gradient(circle at 35% 30%, #fff3b0, #e79a00); }
+#summary-note { display: -webkit-box; margin: 12px 0 0; max-height: 2.6em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; }
+#goals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 0; padding: 0; list-style: none; text-align: left; }
+#goals li { position: relative; display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 4px 8px; height: 62px; box-sizing: border-box; overflow: hidden; border-radius: 6px; padding: 0 12px; background: rgb(255 255 255 / 0.08); }
+#goals span { grid-column: 1 / -1; grid-row: 2; font-size: 14px; opacity: 0.85; }
+#goals em { grid-row: 1; grid-column: 2; font-size: 14px; font-style: normal; }
+#goals [data-done] { background: rgb(255 255 255 / 0.2); }
+#goals [data-done] :is(strong, em:not(.badge)) { color: var(--accent, #ffa800); }
+#goals li::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: var(--accent, #ffa800); scale: var(--done, 0) 1; transform-origin: 0 0; }
 #actions { position: absolute; inset: auto 0 22px; display: flex; justify-content: center; gap: 48px; }
 #actions button { border: 0; padding: 4px; background: none; color: #fff; font: bold 20px Arial, Helvetica, sans-serif; cursor: pointer; }
 #actions span { color: #ffa800; }
@@ -58,7 +83,10 @@ body > p { color: #fff; font: 16px sans-serif; }
 #fullscreen { bottom: max(8px, var(--safe-bottom)); }
 #fullscreen[aria-pressed="true"] { background: #ffa800; color: #000; }
 #pause-button { top: max(8px, var(--safe-top)); }
-:is(#fullscreen, #pause-button) { position: fixed; right: max(8px, var(--safe-right)); width: 44px; height: 44px; border: 0; padding: 10px; background: rgb(0 0 0 / 0.45); color: #fff; cursor: pointer; }
+#records-button { bottom: max(8px, var(--safe-bottom)); }
+:is(#fullscreen, #pause-button, #records-button) { position: fixed; right: max(8px, var(--safe-right)); width: 44px; height: 44px; border: 0; padding: 10px; background: rgb(0 0 0 / 0.45); color: #fff; cursor: pointer; }
+/* Accanto allo schermo intero, o al suo posto dove il browser non lo permette. */
+#records-button:not(:has(~ #fullscreen[hidden])) { right: calc(max(8px, var(--safe-right)) + 52px); }
 #resuming { position: fixed; inset: 0; margin: auto; width: fit-content; height: fit-content; color: #fff; font: bold 140px/1 var(--font, Arial, Helvetica, sans-serif); text-shadow: 0 4px 16px rgb(0 0 0 / 0.8); pointer-events: none; }
 
 /* I menu stanno sopra a tutto, fuori dalla pagina ruotata: si centrano e girano da soli. */
@@ -101,9 +129,11 @@ label.row, .row input { cursor: pointer; }
   /* Il pulsante coincide con il cerchio disegnato, centrato in (630, 345). */
   & #result button { left: 610px !important; top: 325px !important; width: 40px !important; height: 40px !important; }
   & #highscores { background: var(--panel); border-radius: 14px; font: 600 16px/1.2 Rubik, sans-serif; }
-  & #highscores h1 { color: var(--accent); font: 400 44px/1 "Lilita One", sans-serif; }
+  & #tabs button { border-radius: 10px 10px 0 0; font: 400 24px/1 "Lilita One", sans-serif; }
+  & #headline strong { font: 400 50px/1 "Lilita One", sans-serif; }
+  & #goals li { border-radius: 10px; }
   & #highscores th { color: var(--accent); }
-  & #highscores tr > :nth-child(5) { width: 104px; }
+  & #scores-panel tr > :nth-child(5) { width: 104px; }
   & #highscores tbody tr:nth-child(odd) { background: rgb(255 255 255 / 0.07); }
   & #highscores [aria-current] { color: var(--accent); }
   & #actions button { min-width: 170px; padding: 11px 20px; border-radius: 12px; background: var(--button); color: var(--button-text); font: 600 18px/1.1 var(--font); font-size: 0; }
@@ -112,12 +142,12 @@ label.row, .row input { cursor: pointer; }
   & :is(#title-endless, #title-options) { left: 300px; top: 386px; width: 200px; height: 46px; border-radius: 10px; font: 600 20px/1 var(--font); }
   & #title-options { top: 442px; }
   & #endless-hud p { border-radius: 10px; }
-  & :is(#pause-button, #fullscreen, dialog form button) { border-radius: 10px; }
+  & :is(#pause-button, #fullscreen, #records-button, dialog form button) { border-radius: 10px; }
   & dialog { border-radius: 14px; }
   & .choices button:first-child { border-radius: 8px 0 0 8px; }
   & .choices button:last-child { border-radius: 0 8px 8px 0; }
 }
-:root[data-look="cartoon"] #highscores { border: 4px solid #1d1433; padding: 20px 28px; }
+:root[data-look="cartoon"] #highscores { border: 4px solid #1d1433; padding: 16px 28px; }
 :root[data-look="cartoon"] #actions button { border: 3px solid #1d1433; }
 :root[data-look="hd"] :is(#title-endless, #title-options) { background: rgb(150 195 255 / 0.16); color: #ffd45c; }
 :root[data-look="hd"] :is(#title-endless, #title-options):hover { background: rgb(150 195 255 / 0.32); }

@@ -164,6 +164,12 @@ On a 21:9 screen the landscape fills the sides, **Esc** opens the pause menu, an
       <br /><sub><strong>Options</strong> on a phone</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="docs/screenshots/goals.jpg" alt="The ten goals, with the progress of each one" width="50%" />
+      <br /><sub><strong>Goals</strong>, next to the match summary and the high scores</sub>
+    </td>
+  </tr>
 </table>
 
 </div>
@@ -228,6 +234,8 @@ These show the **original game** running in Ruffle, used as the reference for th
 - ⏸️ **Pause menu**: resume, restart, change the options or quit. The game also pauses by itself when you switch to another window.
 - ⚙️ **Options menu** under START and in the pause: graphics, language, touch control, mouse pointer and full screen. Choices are remembered, except full screen.
 - 💾 **Local high scores**, one table for each mode: the original sends name and score over HTTP to an external site, the recomp keeps the ten best on your computer.
+- 📊 **Match summary**: eggs caught by type, eggs missed and droppings caught, next to your personal records.
+- 🎯 **Ten goals**, from the first finished match to one without a broken egg. The goals are for the 60-second match; records are kept for each mode. They stay on your computer; the trophy on the title screen opens them at any time.
 - 🔁 **Play again** straight from the high scores: the original had to be restarted.
 - 🌍 **English or German**: the game is translated into English, and *Deutsch* in the options brings back the original texts.
 
@@ -364,8 +372,9 @@ The format is described in [`src/extract/README.md`](src/extract/README.md) (in 
 | **Start an endless match** | Click **Endless** | Tap **Endless** |
 | **Show the pointer while playing** | Options: *Mouse pointer in game* (hidden by default) | n/a |
 | **Full screen** | Click the corner button, press **F** or use the options | Tap the corner button or use the options, where the browser allows it |
+| **See records and goals** | Click the trophy on the title screen | Tap the trophy |
 | **Pause** | Press **Esc** or **P**, or click the corner button | Tap the corner button |
-| **Play again** | Click **Play again** under the high scores | Tap **Play again** |
+| **Play again** | Click **Play again** under the match summary | Tap **Play again** |
 | **Switch graphics** | Options: **HD**, **Cartoon** or **2001**, or press **G** | Options: **HD**, **Cartoon** or **2001** |
 | **Switch language** | Options: **English** or **Deutsch** | Options: **English** or **Deutsch** |
 
@@ -392,9 +401,9 @@ eggchase-recomp/
 ├── assets/            # Extracted resources: movie.json, images/, sounds/
 ├── docs/              # Banner and screenshots used in this README
 ├── src/extract/       # Resource extractor
-├── src/game/          # Game rules and high scores, without graphics
+├── src/game/          # Game rules, high scores, records and goals, without graphics
 ├── src/render/        # Canvas 2D renderer: original graphics and, in remaster/, the new styles
-├── src/ui/            # End screen form, high scores, pause and options menus, touch and gamepad control, landscape on phones and page style
+├── src/ui/            # End screen form, match summary, high scores, goals, pause and options menus, touch and gamepad control, landscape on phones and page style
 ├── src/pwa/           # Icon, app manifest, offline support and automatic updates
 ├── src/audio.ts       # Hen sounds
 ├── src/settings.ts    # Remembered choices

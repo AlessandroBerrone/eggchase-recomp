@@ -28,18 +28,38 @@
           <button id="send" data-label="send"></button>
           <p id="pad-hint" data-text="padHint"></p>
         </form>
-        <section id="highscores" aria-labelledby="highscores-title" hidden>
-          <h1 id="highscores-title" data-text="title"></h1>
-          <table>
-            <thead>
-              <tr><th scope="col" data-text="place"></th><th scope="col" data-text="name"></th><th scope="col" data-text="comment"></th><th scope="col" data-text="points"></th><th scope="col" data-text="date"></th></tr>
-            </thead>
-            <tbody id="scores"></tbody>
-          </table>
-          <p id="no-scores" data-text="empty"></p>
+        <section id="highscores" data-label="results" hidden>
+          <div id="tabs" role="tablist">
+            <button role="tab" id="tab-match" aria-controls="match-panel"></button>
+            <button role="tab" id="tab-scores" aria-controls="scores-panel" data-text="title"></button>
+            <button role="tab" id="tab-goals" aria-controls="goals-panel"></button>
+          </div>
+          <div role="tabpanel" id="match-panel" aria-labelledby="tab-match">
+            <p id="headline"></p>
+            <table>
+              <thead>
+                <tr><td></td><th scope="col" class="this-match" data-text="thisMatch"></th><th scope="col" data-text="record"></th></tr>
+              </thead>
+              <tbody id="tallies"></tbody>
+            </table>
+            <p id="summary-note"></p>
+          </div>
+          <div role="tabpanel" id="scores-panel" aria-labelledby="tab-scores">
+            <table>
+              <thead>
+                <tr><th scope="col" data-text="place"></th><th scope="col" data-text="name"></th><th scope="col" data-text="comment"></th><th scope="col" data-text="points"></th><th scope="col" data-text="date"></th></tr>
+              </thead>
+              <tbody id="scores"></tbody>
+            </table>
+            <p id="no-scores" data-text="empty"></p>
+          </div>
+          <div role="tabpanel" id="goals-panel" aria-labelledby="tab-goals">
+            <ul id="goals"></ul>
+          </div>
           <div id="actions">
+            <button id="other-mode">[<span></span>]</button>
             <button id="again">[<span data-text="again"></span>]</button>
-            <button id="next">[<span data-text="next"></span>]</button>
+            <button id="next">[<span></span>]</button>
           </div>
         </section>
       </div>
@@ -87,6 +107,9 @@
       <label class="row" id="row-fullscreen" title="F"><span data-text="fullscreen"></span><input id="option-fullscreen" type="checkbox"></label>
       <form method="dialog"><button data-text="done"></button></form>
     </dialog>
+    <button id="records-button" data-label="records" hidden>
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4M12 15v5M7 20h10"/></svg>
+    </button>
     <button id="fullscreen" title="F" data-label="fullscreen">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
     </button>
