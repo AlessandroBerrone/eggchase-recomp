@@ -13,12 +13,13 @@ import type { Look, Screen, View } from "./render/look.ts";
 import { LookLoader, LOOKS, savedLook, saveLook, type LookName } from "./render/looks.ts";
 import { Renderer } from "./render/renderer.ts";
 import { BUTTONS, FIELDS, OVER_FRAME } from "./render/stage.ts";
-import { BASKET_REACH, fitStage, MAX_RATIO, visibleArea, WIDTH } from "./render/viewport.ts";
+import { BASKET_REACH, fitStage, HEIGHT, MAX_RATIO, visibleArea, WIDTH } from "./render/viewport.ts";
 import { readSetting, writeSetting } from "./settings.ts";
 import { Gamepads, type Direction, type PadButton } from "./ui/gamepad.ts";
 import { EndlessHud } from "./ui/hud.ts";
 import { applyLanguage, savedLanguage, type Language } from "./ui/language.ts";
 import { applyViewSize, lockLandscape, toView, viewSize } from "./ui/landscape.ts";
+import { MouseLock } from "./ui/mouselock.ts";
 import { moveFocus } from "./ui/navigation.ts";
 import { OptionsMenu } from "./ui/options.ts";
 import { ResultForm, ResultsPanel } from "./ui/panels.ts";
@@ -65,6 +66,8 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   const pads = new Gamepads();
   /** Se l'ultimo comando è arrivato da un gamepad. */
   let usingPad = false;
+  /** Se l'ultimo puntatore usato è un mouse, e non un dito o una penna. */
+  let usingMouse = false;
   let match = newMatch("classic");
   let sounds: Sounds | undefined;
   let levels = savedLevels(storage);
@@ -101,6 +104,16 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   const showPointer = () => {
     document.documentElement.style.cursor = canvas.style.cursor = screen === "match" && !showCursor ? "none" : "default";
   };
+  /** Con il puntatore visibile il mouse resta libero: chi lo vede si accorge se esce dal gioco. */
+  const mouseLock = new MouseLock(
+    canvas,
+    () => screen === "match" && !menu.open && usingMouse && !showCursor && !page.turned,
+    (byUser) => {
+      // Con il mouse bloccato i clic vanno tutti al gioco: il pulsante non si potrebbe premere.
+      pauseButton.hidden = screen !== "match" || mouseLock.active;
+      if (byUser) pause();
+    },
+  );
   const show = (next: Screen) => {
     screen = next;
     pointed = undefined;
@@ -109,9 +122,10 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     // Nella schermata finale coprirebbe i contatori.
     fullscreenButton.hidden = !document.fullscreenEnabled || next === "match" || next === "form";
     endlessButton.hidden = optionsButton.hidden = recordsButton.hidden = next !== "title";
-    pauseButton.hidden = next !== "match";
+    pauseButton.hidden = next !== "match" || mouseLock.active;
     hud.update(next === "match" ? match : undefined);
     guardEscape();
+    mouseLock.update();
     pads.settle();
     if (usingPad) select(titleOrCredits()?.initial);
   };
@@ -166,7 +180,10 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
       sounds?.silence();
       show("title");
       syncSounds();
-    } else count.start();
+    } else {
+      count.start();
+      mouseLock.update();
+    }
   });
   /** In pausa tace tutto, ma con le opzioni aperte i volumi si devono sentire. */
   const syncSounds = () => {
@@ -207,6 +224,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     if (screen !== "match" || menu.open) return;
     count.stop();
     menu.show();
+    mouseLock.update();
     syncSounds();
     pads.settle();
   };
@@ -280,17 +298,27 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
         break;
     }
   };
+  const moveBasket = (distance: number) => {
+    mouseX = Math.max(BASKET_REACH[0], Math.min(BASKET_REACH[1], mouseX + distance));
+  };
   const point = (event: PointerEvent | MouseEvent, state: "over" | "down") => {
     const { x, y } = toView(event, page);
     const { scale, left, top } = fitStage(stageWidth, page.height);
+    const touch = "pointerType" in event && event.pointerType === "touch";
+    if (mouseLock.active && !touch) {
+      // La posizione resta quella di quando il mouse è stato bloccato: valgono solo gli spostamenti.
+      if (event.type !== "pointermove") return;
+      moveBasket(event.movementX / scale);
+      mouseY = Math.max(0, Math.min(HEIGHT, mouseY + event.movementY / scale));
+      return;
+    }
     const pointerX = (x - (page.width - stageWidth) / 2 - left) / scale;
     mouseY = (y - top) / scale;
-    const touch = "pointerType" in event && event.pointerType === "touch";
     if (touch && event.type === "pointerdown") drag.press(event.pointerId, pointerX);
     const moved = touch ? drag.move(event.pointerId, pointerX) : 0;
     if (touch && control === "relative" && screen === "match") {
       // Nei menu il dito preme i pulsanti: il cesto resta dov'è.
-      if (!menu.open) mouseX = Math.max(BASKET_REACH[0], Math.min(BASKET_REACH[1], mouseX + moved));
+      if (!menu.open) moveBasket(moved);
     } else mouseX = pointerX;
     if (screen !== "title" && screen !== "credits") return;
     const button = event.target === canvas ? look.buttonAt(context, view(), mouseX, mouseY) : undefined;
@@ -371,17 +399,21 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     if (input.active) setUsingPad(true);
     for (const button of input.pressed) padPress(button);
     if (screen === "match" && !menu.open) {
-      if (input.move) mouseX = Math.max(BASKET_REACH[0], Math.min(BASKET_REACH[1], mouseX + (input.move * PAD_SPEED * match.pace * elapsed) / 1000));
+      if (input.move) moveBasket((input.move * PAD_SPEED * match.pace * elapsed) / 1000);
     } else if (input.step && !(waking && pointed)) padStep(input.step);
   };
 
   window.addEventListener("pointermove", (event) => {
     setUsingPad(false);
+    usingMouse = event.pointerType === "mouse";
     point(event, event.buttons & 1 ? "down" : "over");
   });
   window.addEventListener("pointerdown", (event) => {
     setUsingPad(false);
+    usingMouse = event.pointerType === "mouse";
     point(event, "down");
+    // Un dito libera il mouse; un clic lo blocca, se prima il browser non lo aveva permesso. Il pulsante di pausa fa già da sé.
+    if (screen === "match" && event.target === canvas) mouseLock.update();
   });
   // Al tocco il permesso per l'audio arriva quando il dito si alza.
   for (const type of ["pointerup", "keydown"]) window.addEventListener(type, wakeSounds);

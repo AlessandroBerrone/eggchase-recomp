@@ -222,6 +222,7 @@ These show the **original game** running in Ruffle, used as the reference for th
 
 ### 🌐 3. Plays in the Browser
 - 🖱️ **Mouse or touch**: move the mouse, or drag a finger anywhere on the screen.
+- 🔒 **The mouse stays in the game**: during a match it cannot slip onto another window or screen. **Esc** frees it and pauses; menus and the end of the match free it too.
 - 🕹️ **Gamepad**, on computers and phones: stick, D-pad or shoulder buttons for the basket, every menu included.
 - 👆 **Your finger never hides the basket**: with the *Relative* touch control, the default, the basket moves as much as your finger does, wherever you touch. *Classic* keeps it right under the finger.
 - 🔄 **Always landscape on phones and tablets**: pressing START goes full screen and locks the orientation. Where the browser does not allow it, as on iPhone, the page itself turns sideways.
@@ -372,12 +373,12 @@ The format is described in [`src/extract/README.md`](src/extract/README.md) (in 
 | **Keep the basket under the finger** | n/a | Options, *Touch control*: **Classic** |
 | **Start a match** | Click **START** | Tap **START** |
 | **Start an endless match** | Click **Endless** | Tap **Endless** |
-| **Show the pointer while playing** | Options: *Mouse pointer in game* (hidden by default) | n/a |
+| **Show the pointer while playing** | Options: *Mouse pointer in game* (hidden by default). A visible pointer can also leave the game | n/a |
 | **Full screen** | Click the corner button, press **F** or use the options | Tap the corner button or use the options, where the browser allows it |
 | **Mute or unmute** | Options: **Sound**, or press **M** | Options: **Sound** |
 | **Change the volume** | Options: **Music** and **Sound effects** | Options: **Music** and **Sound effects** |
 | **See records and goals** | Click the trophy on the title screen | Tap the trophy |
-| **Pause** | Press **Esc** or **P**, or click the corner button | Tap the corner button |
+| **Pause** | Press **Esc** or **P**, or click the corner button when the pointer is visible | Tap the corner button |
 | **Play again** | Click **Play again** under the match summary | Tap **Play again** |
 | **Switch graphics** | Options: **HD**, **Cartoon** or **2001**, or press **G** | Options: **HD**, **Cartoon** or **2001** |
 | **Switch language** | Options: **English** or **Deutsch** | Options: **English** or **Deutsch** |
