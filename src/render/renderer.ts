@@ -171,19 +171,19 @@ export class Renderer {
     return list;
   }
 
-  private drawFrame(context: Context, stage: Stage, owner: string, frames: Frame[], frame: number, tween?: number, color?: Rgba): void {
+  private drawFrame(context: Context, stage: Stage, owner: string, frames: Frame[], frame: number, tween?: number, color?: Rgba, label?: string): void {
     const list = this.list(owner, frames, frame);
     for (const placed of tween === undefined || frame === 1 ? list : between(this.list(owner, frames, frame - 1), list, tween)) {
       if (owner === "root" && stage.depths && (placed.depth < stage.depths[0] || placed.depth >= stage.depths[1])) continue;
       if (owner === "root" && (stage.hidden?.includes(placed.character) || stage.only?.includes(placed.character) === false)) continue;
       const state = (placed.name ? stage.clips[placed.name] : stage.unnamed[placed.character]) ?? {};
-      this.drawPlaced(context, stage, placed.character, placed.matrix, placed.color, state, color);
+      this.drawPlaced(context, stage, placed.character, placed.matrix, placed.color, state, color, label);
     }
   }
 
   private drawPlaced(
     context: Context, stage: Stage, id: number, matrix: Matrix | undefined, transform: ColorTransform | undefined,
-    state: ClipState = {}, inherited?: Rgba,
+    state: ClipState = {}, inherited?: Rgba, inheritedLabel?: string,
   ): void {
     const alpha = transform?.mul[3] ?? 1;
     if (alpha <= 0) return;
@@ -194,18 +194,22 @@ export class Renderer {
       context.transform(a, b, c, d, state.x === undefined ? tx : Math.round(state.x * TWIPS), ty);
     }
     const color = state.color ?? inherited;
+    const label = state.label ?? inheritedLabel;
     const character = this.character(id);
-    const translation = stage.english ? ENGLISH[id] : undefined;
+    const translation = stage.texts?.[id] ?? (stage.english ? ENGLISH[id] : undefined);
     if (translation) {
       this.drawTranslation(context, character, translation);
       context.restore();
       return;
     }
     switch (character.type) {
-      case "shape": this.drawShape(context, character); break;
+      case "shape":
+        if (label === undefined) this.drawShape(context, character);
+        else this.drawPoints(context, character, label);
+        break;
       case "text": this.drawText(context, character); break;
       case "edit": this.drawField(context, character, stage, color); break;
-      case "sprite": this.drawFrame(context, stage, String(id), character.frames, state.frame ?? 1, state.tween, color); break;
+      case "sprite": this.drawFrame(context, stage, String(id), character.frames, state.frame ?? 1, state.tween, color, label); break;
       case "button": {
         const look = stage.pointed?.button === id ? stage.pointed.state : "up";
         for (const record of character.records) {
@@ -256,6 +260,23 @@ export class Renderer {
         context.restore();
       }
     }
+  }
+
+  /** Un numero che nell'originale non c'è, con l'aspetto e la grandezza di quelli disegnati: giallo, contorno nero e ombra. */
+  private drawPoints(context: Context, { bounds }: Extract<Character, { type: "shape" }>, text: string): void {
+    const [shadowX, shadowY] = [55, 50];
+    const digitHeight = 0.716;
+    const y = bounds.yMax - shadowY;
+    context.font = `bold ${(bounds.yMax - bounds.yMin - shadowY - TWIPS / 2) / digitHeight}px Arial, Helvetica, sans-serif`;
+    context.textAlign = "center";
+    context.lineWidth = TWIPS;
+    context.lineJoin = "round";
+    context.fillStyle = "rgb(0 0 0 / 0.5)";
+    context.fillText(text, shadowX, y + shadowY);
+    context.fillStyle = "#ff0";
+    context.fillText(text, 0, y);
+    context.strokeStyle = "#000";
+    context.strokeText(text, 0, y);
   }
 
   private font(id: number): Extract<Character, { type: "font" }> {

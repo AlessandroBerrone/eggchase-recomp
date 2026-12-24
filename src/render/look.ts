@@ -1,4 +1,5 @@
 import type { Match } from "../game/match.ts";
+import { livesTexts } from "./english.ts";
 import type { Language } from "../ui/language.ts";
 import type { Library } from "./library.ts";
 import { Renderer, type Box } from "./renderer.ts";
@@ -89,7 +90,7 @@ export class OriginalLook implements Look {
         this.renderer.draw(context, { ...stage, depths });
         return;
       }
-      const key = `${countdown}${text ? JSON.stringify([stage.text, stage.english]) : ""}`;
+      const key = `${countdown}${text ? JSON.stringify([stage.text, stage.english, stage.texts]) : ""}`;
       const rect = i === 0 ? area : { x: 0, y: top, width: WIDTH, height: HEIGHT - top };
       this.cache.drawLatest(context, `slice-${i}`, key, rect, (g) => {
         if (i === 0) this.surround(g, stage, area);
@@ -163,7 +164,10 @@ export class OriginalLook implements Look {
   }
 
   private stage(view: View): Stage {
-    return { hidden: [FRAME], ...this.screen(view), pointed: view.pointed, english: view.language === "en" };
+    return {
+      hidden: [FRAME], ...this.screen(view), pointed: view.pointed, english: view.language === "en",
+      texts: view.match.mode === "endless" ? livesTexts(view.language === "en") : undefined,
+    };
   }
 
   private screen({ screen, match, showCursor, mouseX, progress, area }: View): Stage {

@@ -1,4 +1,5 @@
 import type { Score } from "../game/highscores.ts";
+import type { Mode } from "../game/match.ts";
 import type { Best, GoalId, Outcome, Progress, Result } from "../game/progress.ts";
 import type { Box } from "../render/renderer.ts";
 import type { Direction, PadButton } from "./gamepad.ts";
@@ -99,34 +100,42 @@ export class ResultsPanel {
   private readonly panel = element("highscores");
   private readonly again = element<HTMLButtonElement>("again");
   private readonly next = element<HTMLButtonElement>("next");
+  private readonly other = element<HTMLButtonElement>("other-mode");
   /** Aperto dalla schermata iniziale, senza una partita appena finita. */
   private browsing = false;
 
-  constructor(actions: { again(): void; next(): void; back(): void }) {
+  constructor(actions: { again(): void; next(): void; back(): void; otherMode(): void }) {
     // Tenere premuto Invio alla conferma del nome non deve far partire subito una nuova partita.
     this.panel.addEventListener("keydown", (event) => {
       if (event.repeat && event.key === "Enter") event.preventDefault();
     });
     this.again.addEventListener("click", () => this.leave(actions.again));
     this.next.addEventListener("click", () => this.leave(this.browsing ? actions.back : actions.next));
+    this.other.addEventListener("click", () => {
+      actions.otherMode();
+      this.other.focus();
+    });
     for (const tab of TABS) this.tab(tab).addEventListener("click", () => this.open(tab));
     element("tabs").addEventListener("keydown", (event) => {
       const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-      const current = TABS.findIndex((tab) => this.tab(tab) === event.target);
+      const tabs = TABS.filter((tab) => !this.tab(tab).hidden);
+      const current = tabs.findIndex((tab) => this.tab(tab) === event.target);
       if (step === undefined || current < 0) return;
-      const tab = TABS[(current + step + TABS.length) % TABS.length]!;
+      const tab = tabs[(current + step + tabs.length) % tabs.length]!;
       this.open(tab);
       this.tab(tab).focus();
     });
   }
 
   /** `finished` manca se si guardano solo i record. */
-  show(scores: readonly Score[], progress: Progress, language: Language, finished?: FinishedMatch): void {
+  show(mode: Mode, scores: readonly Score[], progress: Progress, language: Language, finished?: FinishedMatch): void {
     this.browsing = finished === undefined;
-    this.fillMatch(progress, language, finished);
+    this.fillMatch(mode, progress, language, finished);
     this.fillScores(scores, finished?.rank, language);
     this.fillGoals(progress, language, finished?.outcome.reached ?? []);
     this.again.hidden = this.browsing;
+    this.other.hidden = !this.browsing;
+    this.other.querySelector("span")!.textContent = TEXTS[language][mode === "endless" ? "classicRecords" : "endlessRecords"];
     this.next.querySelector("span")!.textContent = TEXTS[language][this.browsing ? "back" : "next"];
     this.panel.hidden = false;
     this.open("match");
@@ -156,19 +165,22 @@ export class ResultsPanel {
     }
   }
 
-  private fillMatch({ records: { best, totals } }: Progress, language: Language, finished: FinishedMatch | undefined): void {
+  private fillMatch(mode: Mode, { records: { best, totals } }: Progress, language: Language, finished: FinishedMatch | undefined): void {
     const texts = TEXTS[language];
     const number = new Intl.NumberFormat(texts.locale);
     this.tab("match").textContent = finished ? texts.summary : texts.records;
     const headline = element("headline");
     const score = finished ? finished.result.score : best.score;
-    headline.replaceChildren(create("span", `${finished ? texts.points : texts.bestScore}: `), create("strong", score === undefined ? "–" : number.format(score)));
+    const prefix = mode === "endless" ? `${texts.endless} · ` : "";
+    headline.replaceChildren(create("span", `${prefix}${finished ? texts.points : texts.bestScore}: `), create("strong", score === undefined ? "–" : number.format(score)));
     if (finished) {
       const isRecord = finished.outcome.improved.has("score");
       headline.append(create("span", isRecord ? texts.newRecord : `${texts.record}: ${number.format(best.score!)}`, isRecord ? "badge" : "aside"));
     }
     element("match-panel").toggleAttribute("data-browsing", !finished);
-    element("tallies").replaceChildren(...TALLIES.filter(({ best: key }) => finished || key).map(({ label, best: key, count }) => {
+    // Senza fine si gioca finché si sbaglia: poche uova mancate non sono un primato.
+    const tallies = TALLIES.map((tally) => (mode === "endless" && tally.label === "missed" ? { ...tally, best: undefined } : tally));
+    element("tallies").replaceChildren(...tallies.filter(({ best: key }) => finished || key).map(({ label, best: key, count }) => {
       const row = create("tr");
       const title = create("th", texts.tallies[label]);
       title.scope = "row";
@@ -206,6 +218,7 @@ export class ResultsPanel {
     const texts = TEXTS[language];
     const number = new Intl.NumberFormat(texts.locale);
     const { goals, records } = progress;
+    this.tab("goals").hidden = goals.length === 0;
     this.tab("goals").textContent = `${texts.goals} ${goals.filter((goal) => progress.done(goal)).length}/${goals.length}`;
     element("goals").replaceChildren(...goals.map((goal) => {
       const item = create("li");

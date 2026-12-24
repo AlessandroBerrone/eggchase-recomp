@@ -7,6 +7,9 @@ const FALL_FROM = 88.5;
 /** Altezza dell'oggetto dopo `frames` fotogrammi di caduta: la stessa curva dell'originale, valida anche a metà fotogramma. */
 export const fallHeight = (frames: number): number => FALL_FROM + 10.163 * frames + 0.5371 * frames * frames;
 
+/** `progress` per ciò che a ogni tick avanza di `step` fotogrammi invece di uno: conta da un fotogramma prima dell'ultimo. */
+export const within = (progress: number, step: number): number => 1 + (progress - 1) * step;
+
 /** Quanto la gallina è impegnata a deporre, da 0 a 1. `frame` va da 1, ferma, a 14. */
 export function layingAt(frame: number, progress: number): number {
   if (frame === 1) return 0;

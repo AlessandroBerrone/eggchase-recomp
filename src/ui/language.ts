@@ -23,6 +23,8 @@ export const TEXTS = {
       clean: "Catch 40 eggs and no droppings", perfect: "Finish without missing an egg",
     },
     done: "Done", padHint: "▲▼ letter   ▶ next   ◀ delete   A / ✕ confirm", locale: "en-GB",
+    endless: "Endless", endlessRecords: "Records: Endless", classicRecords: "Records: 60 seconds", level: "Level", combo: "Combo",
+    endlessRules: "Broken eggs and droppings cost a life.\nA golden egg gives one back.\nCatch 10 in a row for more points.",
   },
   de: {
     name: "Name", comment: "Kommentar", send: "Weiter", title: "Highscore", place: "Platz", points: "Punkte", date: "Datum",
@@ -43,6 +45,8 @@ export const TEXTS = {
       clean: "40 Eier fangen, aber keinen Mist", perfect: "Kein Ei verpassen",
     },
     done: "Fertig", padHint: "▲▼ Buchstabe   ▶ weiter   ◀ löschen   A / ✕ bestätigen", locale: "de-DE",
+    endless: "Endlos", endlessRecords: "Rekorde: Endlos", classicRecords: "Rekorde: 60 Sekunden", level: "Level", combo: "Serie",
+    endlessRules: "Kaputte Eier und Kleckse kosten ein Leben.\nEin goldenes Ei gibt eins zurück.\n10 Treffer in Folge bringen mehr Punkte.",
   },
 } as const;
 

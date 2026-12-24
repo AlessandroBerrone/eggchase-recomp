@@ -13,7 +13,13 @@
       <canvas aria-label="EGGchase"></canvas>
       <!-- I testi con data-text e data-label li scrive src/ui/language.ts. -->
       <div id="overlay">
+        <button id="title-endless" data-text="endless" hidden></button>
         <button id="title-options" data-text="options" hidden></button>
+        <div id="endless-hud" aria-hidden="true" hidden>
+          <p id="hud-level"><span data-text="level"></span><b></b></p>
+          <p id="hud-combo"><span data-text="combo"></span><b></b><i></i></p>
+          <p id="hud-rules" data-text="endlessRules"></p>
+        </div>
         <form id="result" autocomplete="off" hidden>
           <label class="visually-hidden" for="name" data-text="name"></label>
           <input id="name" maxlength="40">
@@ -51,6 +57,7 @@
             <ul id="goals"></ul>
           </div>
           <div id="actions">
+            <button id="other-mode">[<span></span>]</button>
             <button id="again">[<span data-text="again"></span>]</button>
             <button id="next">[<span></span>]</button>
           </div>
