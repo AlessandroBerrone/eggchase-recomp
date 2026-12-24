@@ -1,6 +1,7 @@
 import "@fontsource/lilita-one/latin-400.css";
 import "@fontsource/rubik/latin-600.css";
-import { HenSounds } from "./audio.ts";
+import { endCue, timeCue } from "./audio/cues.ts";
+import { saveLevels, savedLevels, Sounds, type Levels } from "./audio/sounds.ts";
 import { Highscores } from "./game/highscores.ts";
 import { newMatch } from "./game/endless.ts";
 import { TICK_MS, type Mode } from "./game/match.ts";
@@ -42,7 +43,7 @@ const recordsButton = document.querySelector<HTMLButtonElement>("#records-button
 const pauseButton = document.querySelector<HTMLButtonElement>("#pause-button")!;
 const context = canvas.getContext("2d", { alpha: false })!;
 
-interface Setup { renderer: Renderer; looks: LookLoader; look: Look; lookName: LookName; storage: Storage | undefined; newSounds: () => HenSounds }
+interface Setup { renderer: Renderer; looks: LookLoader; look: Look; lookName: LookName; storage: Storage | undefined; newSounds: (levels: Levels) => Sounds }
 
 function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): Updates {
   /** Classifica e record: ogni modalità ha i suoi. Gli obiettivi ci sono solo per la partita classica. */
@@ -65,7 +66,8 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   /** Se l'ultimo comando è arrivato da un gamepad. */
   let usingPad = false;
   let match = newMatch("classic");
-  let sounds: HenSounds | undefined;
+  let sounds: Sounds | undefined;
+  let levels = savedLevels(storage);
   let pointed: View["pointed"];
   /** Record e obiettivi dell'ultima partita finita. */
   let outcome: Outcome | undefined;
@@ -88,7 +90,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     area: surface().area, screen, match, showCursor, language, pointed, usingPad, mouseX, mouseY,
     time: STILL.matches ? 0 : time, progress: lag / TICK_MS,
   });
-  const showOptions = () => options.update({ look: lookName, language, control, showCursor, fullscreen: document.fullscreenElement !== null });
+  const showOptions = () => options.update({ look: lookName, language, control, ...levels, showCursor, fullscreen: document.fullscreenElement !== null });
   /** Durante la partita Esc deve aprire la pausa, non far uscire dallo schermo intero. */
   const guardEscape = () => {
     if (screen === "match" && document.fullscreenElement) {
@@ -150,22 +152,43 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   const play = (mode: Mode = match.mode) => {
     void lockLandscape();
     match = newMatch(mode, undefined, performance.now());
-    sounds ??= newSounds();
-    sounds.setPaused(false);
     lag = 0;
     // Il dito parte da dove vuole: il cesto lo aspetta al centro.
     if (usingPad || (TOUCH.matches && control === "relative")) mouseX = WIDTH / 2;
     count.stop();
     show("match");
+    wakeSounds();
   };
   const count = new ResumeCount();
   const menu = new PauseMenu((choice) => {
     if (choice === "restart") play();
     else if (choice === "quit") {
-      sounds?.stop();
+      sounds?.silence();
       show("title");
+      syncSounds();
     } else count.start();
   });
+  /** In pausa tace tutto, ma con le opzioni aperte i volumi si devono sentire. */
+  const syncSounds = () => {
+    const paused = (menu.open || count.running) && !options.open;
+    sounds?.setRunning(levels.sound && !paused && !document.hidden);
+  };
+  /** Il browser permette l'audio solo dopo un tocco o un tasto: prima non si crea niente. */
+  const wakeSounds = () => {
+    sounds ??= newSounds(levels);
+    syncSounds();
+  };
+  const setLevels = (change: Partial<Levels>) => {
+    levels = { ...levels, ...change };
+    saveLevels(levels, storage);
+    sounds?.setLevels(levels);
+    syncSounds();
+    showOptions();
+  };
+  const openOptions = () => {
+    options.show();
+    syncSounds();
+  };
   const options = new OptionsMenu({
     look: (next) => void setLook(next),
     language: setLanguage,
@@ -174,14 +197,17 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
       writeSetting(storage, "control", control);
       showOptions();
     },
+    sound: (sound) => setLevels({ sound }),
+    music: (music) => setLevels({ music }),
+    effects: (effects) => setLevels({ effects }),
     showCursor: setShowCursor,
     fullscreen: () => toggleFullscreen(),
-  });
+  }, { closed: syncSounds, tryEffects: () => sounds?.play("normal") });
   const pause = () => {
     if (screen !== "match" || menu.open) return;
     count.stop();
-    sounds?.setPaused(true);
     menu.show();
+    syncSounds();
     pads.settle();
   };
   const render = () => {
@@ -349,9 +375,6 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     } else if (input.step && !(waking && pointed)) padStep(input.step);
   };
 
-  const unlockSound = () => {
-    if (!menu.open && !count.running) sounds?.unlock();
-  };
   window.addEventListener("pointermove", (event) => {
     setUsingPad(false);
     point(event, event.buttons & 1 ? "down" : "over");
@@ -361,7 +384,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     point(event, "down");
   });
   // Al tocco il permesso per l'audio arriva quando il dito si alza.
-  for (const type of ["pointerup", "keydown"]) window.addEventListener(type, unlockSound);
+  for (const type of ["pointerup", "keydown"]) window.addEventListener(type, wakeSounds);
   window.addEventListener("pointerup", (event) => {
     point(event, "over");
     drag.release(event.pointerId);
@@ -373,13 +396,13 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     press(pointed?.button);
   });
   endlessButton.addEventListener("click", () => play("endless"));
-  optionsButton.addEventListener("click", () => options.show());
-  document.querySelector("#pause-options")!.addEventListener("click", () => options.show());
+  optionsButton.addEventListener("click", openOptions);
+  document.querySelector("#pause-options")!.addEventListener("click", openOptions);
   recordsButton.addEventListener("click", () => showRecords(match.mode));
   fullscreenButton.addEventListener("click", toggleFullscreen);
   pauseButton.addEventListener("click", pause);
   window.addEventListener("keydown", (event) => {
-    const typing = event.target instanceof Element && event.target.matches("input:not([type=checkbox]), textarea");
+    const typing = event.target instanceof Element && event.target.matches("input:not([type=checkbox], [type=range]), textarea");
     if (typing || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
     if (key === "f" && document.fullscreenEnabled) toggleFullscreen();
@@ -391,7 +414,8 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
       event.preventDefault();
       pause();
     } else if (key === "escape") results.goBack();
-    // Funziona anche durante la partita, quando i pulsanti sono nascosti.
+    // Funzionano anche durante la partita, quando i pulsanti sono nascosti.
+    if (key === "m") setLevels({ sound: !levels.sound });
     if (key === "g") void setLook(LOOKS[(LOOKS.indexOf(lookName) + 1) % LOOKS.length]!);
   });
   // Batteria scarica o cavo staccato: chi stava giocando così non può più muovere il cesto.
@@ -414,6 +438,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pause();
+    syncSounds();
   });
 
   /** Quando ricaricare la pagina non fa perdere niente: mai in partita, in pausa o mentre si scrive il nome. */
@@ -428,22 +453,30 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     readPads(Math.min(elapsed, MAX_LAG_MS));
     if (count.running) {
       count.advance(elapsed);
-      if (!count.running) sounds?.setPaused(false);
+      if (!count.running) syncSounds();
     } else if (!menu.open) lag = Math.min(lag + elapsed, MAX_LAG_MS);
     if (!menu.open) time += elapsed;
     for (; lag >= TICK_MS; lag -= TICK_MS) {
       if (screen !== "match") continue;
       dirty = true;
+      const { secondsLeft } = match;
       for (const event of match.step(mouseX)) {
-        if (event.type === "cluck") void sounds?.play(event.sound);
-        else sounds?.stop();
+        if (event.type === "cluck") void sounds?.cluck(event.sound);
+        else if (event.type === "caught") sounds?.play(event.kind);
+        else if (event.type === "missed") {
+          // Lo sterco sull'erba non toglie punti: nessun suono, per non sembrare un errore.
+          if (event.kind !== "dropping") sounds?.play("broken");
+        } else sounds?.silence();
         if (event.type === "over") {
           // Subito, e non dopo il nome: chi chiude la pagina qui non perde i record.
           outcome = boards[match.mode].progress.record(match);
+          sounds?.play(endCue(outcome));
           show("form");
           form.show();
         }
       }
+      const cue = timeCue(match, secondsLeft);
+      if (cue) sounds?.play(cue);
       if (screen === "match") hud.update(match);
     }
     if (dirty || (look.animates(screen) && !menu.open)) {
@@ -478,7 +511,7 @@ try {
   const lookName = savedLook(storage);
   updates = start({
     renderer: new Renderer(library), looks, look: await looks.get(lookName), lookName, storage,
-    newSounds: () => new HenSounds(library.movie),
+    newSounds: (levels) => new Sounds(library.movie, levels),
   });
 } catch (error) {
   console.error(error);

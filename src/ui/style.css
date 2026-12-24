@@ -104,6 +104,8 @@ dialog form button:hover { background: rgb(255 255 255 / 0.26); }
 .row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 16px; min-height: 44px; margin-bottom: 10px; font-size: 16px; text-align: left; }
 .row p { grid-column: 1 / -1; margin: 6px 0 0; font-size: 14px; opacity: 0.8; }
 .row input { width: 24px; height: 24px; margin: 0 10px; accent-color: #ffa800; }
+/* Con la pagina girata il cursore corre in verticale: senza, il browser lo prenderebbe per uno scorrimento. */
+.row input[type="range"] { width: 180px; touch-action: none; }
 label.row, .row input { cursor: pointer; }
 .choices { display: flex; }
 .choices button { min-width: 44px; height: 44px; border: 0; padding: 8px 12px; background: rgb(0 0 0 / 0.5); color: #fff; font: inherit; font-size: 15px; cursor: pointer; }
@@ -117,6 +119,10 @@ label.row, .row input { cursor: pointer; }
   & dialog { width: min(560px, var(--view-width) - 24px); padding: 14px 18px; }
   & dialog h1 { margin-bottom: 10px; font-size: 26px; }
   & #pause form { grid-template-columns: repeat(2, 1fr); }
+  /* Due colonne dove ci stanno, altrimenti una che scorre. */
+  & #options { width: min(800px, var(--view-width) - 24px); }
+  & #options[open] { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 0 32px; align-items: start; }
+  & #options > :is(h1, form) { grid-column: 1 / -1; }
   & .row { margin-bottom: 6px; }
   & .row p { margin-top: 2px; }
 }

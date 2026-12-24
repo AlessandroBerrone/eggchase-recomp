@@ -6,12 +6,18 @@ interface Edges { left: number; right: number; top: number; bottom: number }
 /** Elementi della stessa riga, anche se non perfettamente allineati. */
 const SAME_ROW = 12;
 
-/** Sposta il fuoco sul controllo più vicino in una direzione, fra quelli visibili in `root`. */
+/** Sposta il fuoco sul controllo più vicino in una direzione, fra quelli visibili in `root`. Destra e sinistra su un cursore ne cambiano il valore. */
 export function moveFocus(root: HTMLElement, direction: Direction, page: ViewSize): void {
   const controls = [...root.querySelectorAll<HTMLElement>("button, input")].filter((control) => control.checkVisibility({ visibilityProperty: true }));
   const current = controls.find((control) => control === document.activeElement);
   if (!current) {
     controls[0]?.focus();
+    return;
+  }
+  if (current instanceof HTMLInputElement && current.type === "range" && (direction === "left" || direction === "right")) {
+    if (direction === "left") current.stepDown();
+    else current.stepUp();
+    for (const type of ["input", "change"]) current.dispatchEvent(new Event(type));
     return;
   }
   const from = edges(current, page);

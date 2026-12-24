@@ -29,7 +29,7 @@ export interface Clip { x: number; frame: number }
 export interface Popup extends Clip { points: number }
 /** `classic` è la partita dell'originale, da 60 secondi; `endless` sta in `endless.ts`. */
 export type Mode = "classic" | "endless";
-export type MatchEvent = { type: "cluck"; sound: number } | { type: "silence" } | { type: "over" };
+export type MatchEvent = { type: "cluck"; sound: number } | { type: "caught" | "missed"; kind: Kind } | { type: "silence" } | { type: "over" };
 
 /** Fonte del caso, sostituibile nei test. */
 export interface Luck {
@@ -90,7 +90,7 @@ export class Match {
       const landed = this.falling?.frame === FALL_FRAMES;
       this.animate(events);
       if (this.phase === "playing" && (landed || !this.falling)) {
-        if (this.falling) this.judge(this.falling);
+        if (this.falling) events.push(this.judge(this.falling));
         this.lay(events);
       }
     }
@@ -152,19 +152,22 @@ export class Match {
     this.busy[markerOf(name)] = true;
   }
 
-  private judge({ kind, x }: { kind: Kind; x: number }): void {
+  private judge({ kind, x }: { kind: Kind; x: number }): MatchEvent {
     if (this.basketX >= x + CATCH_LEFT && this.basketX <= x + CATCH_RIGHT) {
       this.caught[kind]++;
       const points = this.award(kind);
       this.score += points;
       this.showPopup(this.popupFor(kind), this.basketX + POPUP_OFFSET, points);
-    } else if (kind === "dropping") {
+      return { type: "caught", kind };
+    }
+    if (kind === "dropping") {
       this.stains.dropping = x;
     } else {
       this.missed++;
       this.stains[this.luck.fraction() > 0.5 ? "egg1" : "egg2"] = x;
       this.broke();
     }
+    return { type: "missed", kind };
   }
 
   private popupFor(kind: Kind): PopupName {
