@@ -3,6 +3,7 @@ import "@fontsource/rubik/latin-600.css";
 import { saveLevels, savedLevels, Sounds, type Levels } from "./audio/sounds.ts";
 import { Highscores } from "./game/highscores.ts";
 import { Match, TICK_MS } from "./game/match.ts";
+import { CLASSIC_GOALS, Progress, type Outcome } from "./game/progress.ts";
 import { Updates } from "./pwa/updates.ts";
 import { loadLibrary } from "./render/library.ts";
 import { TOUCH } from "./render/device.ts";
@@ -17,7 +18,7 @@ import { applyLanguage, savedLanguage, type Language } from "./ui/language.ts";
 import { applyViewSize, lockLandscape, toView, viewSize } from "./ui/landscape.ts";
 import { moveFocus } from "./ui/navigation.ts";
 import { OptionsMenu } from "./ui/options.ts";
-import { ResultForm, ScoreTable } from "./ui/panels.ts";
+import { ResultForm, ResultsPanel } from "./ui/panels.ts";
 import { PauseMenu, ResumeCount } from "./ui/pause.ts";
 import { CONTROLS, Drag, type Control } from "./ui/touch.ts";
 
@@ -34,6 +35,7 @@ const stage = document.querySelector<HTMLElement>("#stage")!;
 const canvas = document.querySelector("canvas")!;
 const optionsButton = document.querySelector<HTMLButtonElement>("#title-options")!;
 const fullscreenButton = document.querySelector<HTMLButtonElement>("#fullscreen")!;
+const recordsButton = document.querySelector<HTMLButtonElement>("#records-button")!;
 const pauseButton = document.querySelector<HTMLButtonElement>("#pause-button")!;
 const context = canvas.getContext("2d", { alpha: false })!;
 
@@ -41,6 +43,9 @@ interface Setup { renderer: Renderer; looks: LookLoader; look: Look; lookName: L
 
 function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): Updates {
   const highscores = new Highscores(storage);
+  const progress = new Progress(storage, "classic", CLASSIC_GOALS);
+  // Chi giocava già ha punteggi in classifica, ma nessun record.
+  progress.include(highscores.list()[0]?.points);
   let language = savedLanguage(storage);
   let screen: Screen = "title";
   /** Nell'originale era vero: qui il puntatore in partita si mostra solo a chi lo chiede. */
@@ -56,8 +61,8 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   let sounds: Sounds | undefined;
   let levels = savedLevels(storage);
   let pointed: View["pointed"];
-  /** Posizione in classifica dell'ultima partita. */
-  let latest: number | undefined;
+  /** Record e obiettivi dell'ultima partita finita. */
+  let outcome: Outcome | undefined;
   let mouseX = 0;
   let mouseY = 0;
   /** Orologio delle animazioni di contorno: durante la pausa sta fermo. */
@@ -95,7 +100,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     showPointer();
     // Nella schermata finale coprirebbe i contatori.
     fullscreenButton.hidden = !document.fullscreenEnabled || next === "match" || next === "form";
-    optionsButton.hidden = next !== "title";
+    optionsButton.hidden = recordsButton.hidden = next !== "title";
     pauseButton.hidden = next !== "match";
     guardEscape();
     pads.settle();
@@ -228,12 +233,16 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     },
     (name, comment) => {
       // Senza nome l'originale non registrava il punteggio.
-      latest = name ? highscores.add({ name, comment, points: match.score, date: new Date().toISOString() }) : undefined;
+      const rank = name ? highscores.add({ name, comment, points: match.score, date: new Date().toISOString() }) : undefined;
       show("highscores");
-      table.show(highscores.list(), latest, language);
+      results.show(highscores.list(), progress, language, outcome && { result: match, outcome, rank });
     },
   );
-  const table = new ScoreTable(play, () => show("credits"));
+  const results = new ResultsPanel({ again: play, next: () => show("credits"), back: () => show("title") });
+  const showRecords = () => {
+    show("highscores");
+    results.show(highscores.list(), progress, language);
+  };
 
   const press = (button: number | undefined) => {
     switch (button) {
@@ -289,7 +298,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   };
   /** Le schermate con pulsanti disegnati, che non possono avere il fuoco: qui i pulsanti si scorrono in ordine. */
   const titleOrCredits = (): { initial: number; items: (number | HTMLElement)[] } | undefined => {
-    if (screen === "title") return { initial: BUTTONS.start, items: [BUTTONS.start, optionsButton, fullscreenButton].filter((item) => typeof item === "number" || !item.hidden) };
+    if (screen === "title") return { initial: BUTTONS.start, items: [BUTTONS.start, optionsButton, recordsButton, fullscreenButton].filter((item) => typeof item === "number" || !item.hidden) };
     if (screen === "credits") return { initial: BUTTONS.close, items: [BUTTONS.mail, BUTTONS.website, BUTTONS.close] };
     return undefined;
   };
@@ -328,7 +337,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
       if (button === "pause") pause();
     } else if (screen === "form") form.press(button);
     else if (screen === "title" && button === "pause") play();
-    else if (button === "back") return;
+    else if (button === "back") results.goBack();
     else if (pointed) press(pointed.button);
     else if (focused instanceof HTMLButtonElement) focused.click();
     else select(titleOrCredits()?.initial);
@@ -368,6 +377,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
   });
   optionsButton.addEventListener("click", openOptions);
   document.querySelector("#pause-options")!.addEventListener("click", openOptions);
+  recordsButton.addEventListener("click", showRecords);
   fullscreenButton.addEventListener("click", toggleFullscreen);
   pauseButton.addEventListener("click", pause);
   window.addEventListener("keydown", (event) => {
@@ -382,7 +392,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
       // Senza, lo stesso Esc chiuderebbe subito il menu appena aperto.
       event.preventDefault();
       pause();
-    }
+    } else if (key === "escape") results.goBack();
     // Funzionano anche durante la partita, quando i pulsanti sono nascosti.
     if (key === "m") setLevels({ sound: !levels.sound });
     if (key === "g") void setLook(LOOKS[(LOOKS.indexOf(lookName) + 1) % LOOKS.length]!);
@@ -436,6 +446,8 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
           if (event.kind !== "dropping") sounds?.play("broken");
         } else sounds?.silence();
         if (event.type === "over") {
+          // Subito, e non dopo il nome: chi chiude la pagina qui non perde i record.
+          outcome = progress.record(match);
           show("form");
           form.show();
         }
