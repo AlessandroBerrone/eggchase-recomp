@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { endCue, timeCue } from "../src/audio/cues.ts";
 import { CHORDS, pitchOf, QUAVERS, readMelody, TUNE } from "../src/audio/music.ts";
 import { gainOf, savedLevels, saveLevels } from "../src/audio/sounds.ts";
+import { EndlessMatch } from "../src/game/endless.ts";
 import { Match, type Luck } from "../src/game/match.ts";
 
 test("ogni battuta della musica dura otto crome e usa note valide", () => {
@@ -43,4 +45,27 @@ test("la partita annuncia ogni presa e ogni oggetto mancato", () => {
     assert.ok(judged.every((event) => event.type === type && event.kind === "gold"));
     assert.equal(judged.length, type === "caught" ? match.caught.gold : match.missed);
   }
+});
+
+test("il tempo si sente nel conto alla rovescia e negli ultimi 10 secondi", () => {
+  const cuesOf = (match: Match) => {
+    const cues = [];
+    while (match.phase !== "over") {
+      const { secondsLeft } = match;
+      match.step(700);
+      const cue = timeCue(match, secondsLeft);
+      if (cue) cues.push(cue);
+    }
+    return cues;
+  };
+  const start = ["count", "count", "count", "go"];
+  assert.deepEqual(cuesOf(new Match()), [...start, ...Array.from({ length: 10 }, () => "tick")]);
+  assert.deepEqual(cuesOf(new EndlessMatch()), start);
+});
+
+test("il finale festeggia solo un record di punti o un obiettivo", () => {
+  assert.equal(endCue({ improved: new Set(), reached: [] }), "over");
+  assert.equal(endCue({ improved: new Set(["gold"]), reached: [] }), "over");
+  assert.equal(endCue({ improved: new Set(["score"]), reached: [] }), "triumph");
+  assert.equal(endCue({ improved: new Set(), reached: ["first"] }), "triumph");
 });

@@ -1,7 +1,7 @@
 import type { Movie } from "../extract/swf.ts";
 import { HEN_SOUNDS } from "../game/match.ts";
 import { readSetting, writeSetting } from "../settings.ts";
-import { EFFECTS, type Effect } from "./effects.ts";
+import { EFFECTS, ENDINGS, type Effect } from "./effects.ts";
 import { renderMusic } from "./music.ts";
 import { Synth } from "./synth.ts";
 
@@ -33,6 +33,8 @@ export const gainOf = (volume: number) => (volume / 100) ** 2;
 export class Sounds {
   private readonly context = new AudioContext();
   private readonly music = new GainNode(this.context);
+  /** Abbassa la musica durante i finali, senza toccare il volume scelto. */
+  private readonly duck = new GainNode(this.context);
   private readonly effects = new GainNode(this.context);
   private readonly synth = new Synth(this.context, this.effects);
   private readonly hens: Promise<AudioBuffer>[];
@@ -42,7 +44,7 @@ export class Sounds {
 
   /** Va creato in risposta a un clic, altrimenti il browser blocca l'audio. */
   constructor(movie: Movie, levels: Levels, base = "./") {
-    this.music.connect(this.context.destination);
+    this.music.connect(this.duck).connect(this.context.destination);
     this.effects.connect(this.context.destination);
     this.music.gain.value = gainOf(levels.music);
     this.effects.gain.value = gainOf(levels.effects);
@@ -83,7 +85,11 @@ export class Sounds {
   }
 
   play(effect: Effect): void {
-    if (this.audible) EFFECTS[effect](this.synth, this.context.currentTime);
+    if (!this.audible) return;
+    const now = this.context.currentTime;
+    EFFECTS[effect](this.synth, now);
+    const ending = ENDINGS[effect];
+    if (ending) this.duck.gain.setTargetAtTime(0.15, now, 0.05).setTargetAtTime(1, now + ending, 0.4);
   }
 
   /**

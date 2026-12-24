@@ -1,5 +1,6 @@
 import "@fontsource/lilita-one/latin-400.css";
 import "@fontsource/rubik/latin-600.css";
+import { endCue, timeCue } from "./audio/cues.ts";
 import { saveLevels, savedLevels, Sounds, type Levels } from "./audio/sounds.ts";
 import { Highscores } from "./game/highscores.ts";
 import { newMatch } from "./game/endless.ts";
@@ -458,6 +459,7 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
     for (; lag >= TICK_MS; lag -= TICK_MS) {
       if (screen !== "match") continue;
       dirty = true;
+      const { secondsLeft } = match;
       for (const event of match.step(mouseX)) {
         if (event.type === "cluck") void sounds?.cluck(event.sound);
         else if (event.type === "caught") sounds?.play(event.kind);
@@ -468,10 +470,13 @@ function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): 
         if (event.type === "over") {
           // Subito, e non dopo il nome: chi chiude la pagina qui non perde i record.
           outcome = boards[match.mode].progress.record(match);
+          sounds?.play(endCue(outcome));
           show("form");
           form.show();
         }
       }
+      const cue = timeCue(match, secondsLeft);
+      if (cue) sounds?.play(cue);
       if (screen === "match") hud.update(match);
     }
     if (dirty || (look.animates(screen) && !menu.open)) {
