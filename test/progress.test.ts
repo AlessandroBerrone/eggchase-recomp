@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Kind } from "../src/game/match.ts";
-import { CLASSIC_GOALS, Progress, type Result } from "../src/game/progress.ts";
+import { EndlessMatch } from "../src/game/endless.ts";
+import { CLASSIC_GOALS, ENDLESS_GOALS, Progress, type Result } from "../src/game/progress.ts";
 
 const POINTS: Record<Kind, number> = { normal: 1, silver: 5, gold: 10, dropping: -10 };
 function result(missed: number, some: Partial<Record<Kind, number>>): Result {
@@ -50,6 +51,33 @@ test("obiettivi: si raggiungono una volta sola e restano alla riapertura", () =>
 test("obiettivi: un escremento preso o un uovo mancato bastano a perdere quelli perfetti", () => {
   const { reached } = classic(memory()).record(result(1, { normal: 50, dropping: 1 }));
   assert.deepEqual(reached, ["first"]);
+});
+
+const endless = (storage: ConstructorParameters<typeof Progress>[0]) => new Progress(storage, "endless", ENDLESS_GOALS);
+
+test("obiettivi senza fine: livello e combo contano, e restano alla riapertura", () => {
+  const storage = memory();
+  const played = { ...result(3, { normal: 60 }), level: 5, bestCombo: 40 };
+  assert.deepEqual(endless(storage).record(played).reached, ["first", "level5", "combo40", "clean60"]);
+  const reopened = endless(storage);
+  assert.deepEqual([reopened.records.best.level, reopened.records.best.bestCombo], [5, 40]);
+  assert.deepEqual(reopened.record({ ...result(3, { normal: 20 }), level: 2, bestCombo: 9 }).reached, []);
+  assert.deepEqual([reopened.records.best.level, reopened.records.best.bestCombo], [5, 40]);
+});
+
+test("obiettivi senza fine: una partita vera porta con sé livello e combo", () => {
+  // Sempre uova normali dalla gallina al centro: 135 prese, poi tutte mancate.
+  const match = new EndlessMatch({ integer: (n) => (n === 800 ? 400 : 0), fraction: () => 0 });
+  while (match.phase !== "over") match.step(match.bestCombo < 135 ? 400 : 100);
+  const { reached } = endless(memory()).record(match);
+  assert.deepEqual(reached, ["first", "level5", "score250", "combo40", "clean60", "level10"]);
+});
+
+test("obiettivi senza fine: i record salvati prima che esistessero valgono ancora", () => {
+  const saved = JSON.stringify({ best: { score: 300, eggs: 50, clean: 0 }, totals: { matches: 12, eggs: 400, gold: 20 } });
+  const progress = endless(memory({ "eggchase.progress.endless": saved }));
+  assert.deepEqual(progress.goals.filter((goal) => progress.done(goal)).map(({ id }) => id), ["first", "matches10", "score250"]);
+  assert.deepEqual(progress.record({ ...result(3, { normal: 30 }), level: 5, bestCombo: 20 }).reached, ["level5"]);
 });
 
 test("record: ogni modalità ha i suoi, e due schede aperte non si cancellano a vicenda", () => {

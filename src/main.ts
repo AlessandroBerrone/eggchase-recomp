@@ -5,7 +5,7 @@ import { saveLevels, savedLevels, Sounds, type Levels } from "./audio/sounds.ts"
 import { Highscores } from "./game/highscores.ts";
 import { newMatch } from "./game/endless.ts";
 import { TICK_MS, type Mode } from "./game/match.ts";
-import { CLASSIC_GOALS, Progress, type Outcome } from "./game/progress.ts";
+import { CLASSIC_GOALS, ENDLESS_GOALS, Progress, type Outcome } from "./game/progress.ts";
 import { Updates } from "./pwa/updates.ts";
 import { loadLibrary } from "./render/library.ts";
 import { TOUCH } from "./render/device.ts";
@@ -47,10 +47,10 @@ const context = canvas.getContext("2d", { alpha: false })!;
 interface Setup { renderer: Renderer; looks: LookLoader; look: Look; lookName: LookName; storage: Storage | undefined; newSounds: (levels: Levels) => Sounds }
 
 function start({ renderer, looks, look, lookName, storage, newSounds }: Setup): Updates {
-  /** Classifica e record: ogni modalità ha i suoi. Gli obiettivi ci sono solo per la partita classica. */
+  /** Classifica, record e obiettivi: ogni modalità ha i suoi. */
   const boards = {
     classic: { scores: new Highscores(storage), progress: new Progress(storage, "classic", CLASSIC_GOALS) },
-    endless: { scores: new Highscores(storage, "endless"), progress: new Progress(storage, "endless", []) },
+    endless: { scores: new Highscores(storage, "endless"), progress: new Progress(storage, "endless", ENDLESS_GOALS) },
   };
   const hud = new EndlessHud();
   // Chi giocava già ha punteggi in classifica, ma nessun record.
