@@ -94,7 +94,7 @@ Not in the original: press **Endless** under START. Odds, points and catch windo
 - **It keeps getting faster**: every 15 objects the level goes up and the fall gets shorter, from 0.8 seconds at level 1 to 0.4 from level 11 on.
 - **Three lives**: a broken egg or a caught dropping costs one, and a golden egg gives one back, up to three.
 - **Combo**: every 10 eggs caught in a row raise the multiplier by one, up to ×5. Losing a life resets it. A caught dropping is always −10.
-- **Its own high scores**, separate from the 60-second match.
+- **Its own high scores, records and ten goals**, separate from the 60-second match.
 
 <div align="center">
   <img src="docs/screenshots/endless.jpg" alt="Endless mode in the HD style, with level, combo and lives" width="60%" />
@@ -237,7 +237,7 @@ These show the **original game** running in Ruffle, used as the reference for th
 - ⚙️ **Options menu** under START and in the pause: graphics, language, sound, touch control, mouse pointer and full screen. Choices are remembered, except full screen.
 - 💾 **Local high scores**, one table for each mode: the original sends name and score over HTTP to an external site, the recomp keeps the ten best on your computer.
 - 📊 **Match summary**: eggs caught by type, eggs missed and droppings caught, next to your personal records.
-- 🎯 **Ten goals**, from the first finished match to one without a broken egg. The goals are for the 60-second match; records are kept for each mode. They stay on your computer; the trophy on the title screen opens them at any time.
+- 🎯 **Ten goals for each mode**: from the first finished match to one without a broken egg in the 60 seconds, and up to level 10 in Endless. Records are separate too. They stay on your computer; the trophy on the title screen opens them at any time.
 - 🔁 **Play again** straight from the high scores: the original had to be restarted.
 - 🌍 **English or German**: the game is translated into English, and *Deutsch* in the options brings back the original texts.
 

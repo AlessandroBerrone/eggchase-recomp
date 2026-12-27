@@ -118,10 +118,9 @@ export class ResultsPanel {
     for (const tab of TABS) this.tab(tab).addEventListener("click", () => this.open(tab));
     element("tabs").addEventListener("keydown", (event) => {
       const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-      const tabs = TABS.filter((tab) => !this.tab(tab).hidden);
-      const current = tabs.findIndex((tab) => this.tab(tab) === event.target);
+      const current = TABS.findIndex((tab) => this.tab(tab) === event.target);
       if (step === undefined || current < 0) return;
-      const tab = tabs[(current + step + tabs.length) % tabs.length]!;
+      const tab = TABS[(current + step + TABS.length) % TABS.length]!;
       this.open(tab);
       this.tab(tab).focus();
     });
@@ -129,6 +128,8 @@ export class ResultsPanel {
 
   /** `finished` manca se si guardano solo i record. */
   show(mode: Mode, scores: readonly Score[], progress: Progress, language: Language, finished?: FinishedMatch): void {
+    // Cambiando modalità si resta sulla scheda che si stava guardando.
+    const tab = this.panel.hidden ? "match" : TABS.find((name) => !element(`${name}-panel`).hidden)!;
     this.browsing = finished === undefined;
     this.fillMatch(mode, progress, language, finished);
     this.fillScores(scores, finished?.rank, language);
@@ -138,7 +139,7 @@ export class ResultsPanel {
     this.other.querySelector("span")!.textContent = TEXTS[language][mode === "endless" ? "classicRecords" : "endlessRecords"];
     this.next.querySelector("span")!.textContent = TEXTS[language][this.browsing ? "back" : "next"];
     this.panel.hidden = false;
-    this.open("match");
+    this.open(tab);
     (this.browsing ? this.next : this.again).focus();
   }
 
@@ -218,7 +219,6 @@ export class ResultsPanel {
     const texts = TEXTS[language];
     const number = new Intl.NumberFormat(texts.locale);
     const { goals, records } = progress;
-    this.tab("goals").hidden = goals.length === 0;
     this.tab("goals").textContent = `${texts.goals} ${goals.filter((goal) => progress.done(goal)).length}/${goals.length}`;
     element("goals").replaceChildren(...goals.map((goal) => {
       const item = create("li");

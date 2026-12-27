@@ -1,7 +1,8 @@
+import { COMBO_STEP, MAX_MULTIPLIER } from "./endless.ts";
 import type { Kind } from "./match.ts";
 
-/** Ciò che serve di una partita finita. */
-export interface Result { score: number; missed: number; caught: Readonly<Record<Kind, number>> }
+/** Ciò che serve di una partita finita. Livello e combo ci sono solo nella modalità senza fine. */
+export interface Result { score: number; missed: number; caught: Readonly<Record<Kind, number>>; level?: number; bestCombo?: number }
 
 /** I primati in una sola partita. */
 export interface Best {
@@ -15,6 +16,10 @@ export interface Best {
   missed: number;
   /** Uova prese in una partita senza prendere escrementi. */
   clean: number;
+  /** Livello raggiunto, solo senza fine. */
+  level: number;
+  /** Uova prese di fila, solo senza fine. */
+  bestCombo: number;
 }
 
 /** Le somme di tutte le partite finite. */
@@ -25,7 +30,8 @@ export interface Records { best: Partial<Best>; totals: Totals }
 /** Un obiettivo è raggiunto quando `value` arriva a `target`. Si ricava dai record: non c'è altro da salvare. */
 export interface Goal { id: GoalId; target: number; value(records: Records): number }
 
-export type GoalId = "first" | "score50" | "score100" | "score150" | "clean" | "perfect" | "gold5" | "matches10" | "eggs1000" | "gold50";
+export type GoalId = "first" | "score50" | "score100" | "score150" | "clean" | "perfect" | "gold5" | "matches10" | "eggs1000" | "gold50"
+  | "level5" | "level10" | "score250" | "score750" | "combo40" | "clean60";
 
 /** In una partita classica cadono 75 oggetti: in media 60 uova, che prese tutte valgono circa 140 punti. */
 export const CLASSIC_GOALS: readonly Goal[] = [
@@ -41,6 +47,23 @@ export const CLASSIC_GOALS: readonly Goal[] = [
   { id: "perfect", target: 1, value: ({ best }) => Number(best.missed === 0) },
 ];
 
+/**
+ * Tarati con giocatori simulati: uno medio arriva al livello 5 e a circa 150 punti, uno molto bravo
+ * al 9 e a 800. Quelli in comune con la partita classica contano solo le partite senza fine.
+ */
+export const ENDLESS_GOALS: readonly Goal[] = [
+  { id: "first", target: 1, value: ({ totals }) => totals.matches },
+  { id: "matches10", target: 10, value: ({ totals }) => totals.matches },
+  { id: "level5", target: 5, value: ({ best }) => best.level ?? 0 },
+  { id: "eggs1000", target: 1000, value: ({ totals }) => totals.eggs },
+  { id: "score250", target: 250, value: ({ best }) => best.score ?? 0 },
+  { id: "gold50", target: 50, value: ({ totals }) => totals.gold },
+  { id: "combo40", target: COMBO_STEP * (MAX_MULTIPLIER - 1), value: ({ best }) => best.bestCombo ?? 0 },
+  { id: "clean60", target: 60, value: ({ best }) => best.clean ?? 0 },
+  { id: "score750", target: 750, value: ({ best }) => best.score ?? 0 },
+  { id: "level10", target: 10, value: ({ best }) => best.level ?? 0 },
+];
+
 export interface Outcome {
   /** I primati migliorati. La prima volta non contano: non c'era niente da battere. */
   improved: ReadonlySet<keyof Best>;
@@ -48,7 +71,7 @@ export interface Outcome {
   reached: readonly GoalId[];
 }
 
-const BEST_KEYS = ["score", "normal", "silver", "gold", "eggs", "missed", "clean"] as const satisfies readonly (keyof Best)[];
+const BEST_KEYS = ["score", "normal", "silver", "gold", "eggs", "missed", "clean", "level", "bestCombo"] as const satisfies readonly (keyof Best)[];
 const TOTAL_KEYS = ["matches", "eggs", "gold"] as const satisfies readonly (keyof Totals)[];
 
 const beats = (key: keyof Best, value: number, old: number) => (key === "missed" ? value < old : value > old);
@@ -84,7 +107,7 @@ export class Progress {
   }
 
   /** Registra una partita arrivata alla fine. */
-  record({ score, missed, caught }: Result): Outcome {
+  record({ score, missed, caught, level, bestCombo }: Result): Outcome {
     const known = this.saved.best.score;
     // Un'altra scheda può aver salvato nel frattempo.
     if (this.storage) this.saved = this.read(this.saved);
@@ -92,13 +115,14 @@ export class Progress {
     const before = this.saved;
     const { normal, silver, gold, dropping } = caught;
     const eggs = normal + silver + gold;
-    const result: Best = { score, normal, silver, gold, eggs, missed, clean: dropping === 0 ? eggs : 0 };
+    const result = { score, normal, silver, gold, eggs, missed, clean: dropping === 0 ? eggs : 0, level, bestCombo };
     const best = { ...before.best };
     const improved = new Set<keyof Best>();
     for (const key of BEST_KEYS) {
+      const value = result[key];
       const old = best[key];
-      if (old !== undefined && !beats(key, result[key], old)) continue;
-      best[key] = result[key];
+      if (value === undefined || (old !== undefined && !beats(key, value, old))) continue;
+      best[key] = value;
       if (old !== undefined) improved.add(key);
     }
     const { totals } = before;
